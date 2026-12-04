@@ -1,0 +1,174 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+
+  --color-brand-950: #1e0b3b;
+  --color-brand-900: #2e1065;
+  --color-brand-800: #4c1d95;
+  --color-brand-700: #5b21b6;
+  --color-brand-600: #6d28d9;
+  --color-brand-500: #7c3aed;
+  --color-brand-100: #ede9fe;
+  --color-brand-50: #f5f3ff;
+
+  --color-accent-600: #ea580c;
+  --color-accent-500: #f97316;
+  --color-accent-400: #fb923c;
+  --color-accent-100: #ffedd5;
+  --color-accent-50: #fff7ed;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+  }
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 4.5s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: floatSlow 5s ease-in-out 1.2s infinite;
+}
+
+@keyframes heroFloat3d {
+  0%, 100% {
+    transform: perspective(1000px) rotateX(2deg) rotateY(-5deg) rotateZ(-1.5deg) translateY(0px);
+  }
+  50% {
+    transform: perspective(1000px) rotateX(-2deg) rotateY(5deg) rotateZ(1.5deg) translateY(-16px);
+  }
+}
+
+.animate-hero-3d {
+  animation: heroFloat3d 3.4s ease-in-out infinite;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-delayed,
+  .animate-hero-3d,
+  .voice-bar,
+  .robot-arm-wave,
+  .robot-eye-blink,
+  .robot-head-bob,
+  .robot-body-float {
+    animation: none;
+  }
+}
+
+@keyframes voiceWave {
+  0%, 100% {
+    transform: scaleY(0.35);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.voice-bar {
+  animation: voiceWave 1.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes robotBodyFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+.robot-body-float {
+  animation: robotBodyFloat 3.4s ease-in-out infinite;
+}
+
+@keyframes robotHeadBob {
+  0%, 100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+.robot-head-bob {
+  animation: robotHeadBob 3.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+
+@keyframes robotArmWave {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-24deg);
+  }
+  40% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-22deg);
+  }
+  80% {
+    transform: rotate(8deg);
+  }
+}
+
+.robot-arm-wave {
+  animation: robotArmWave 2.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 80% 85%;
+}
+
+@keyframes robotEyeBlink {
+  0%, 44%, 48%, 92%, 96%, 100% {
+    transform: scaleY(1);
+  }
+  46%, 94% {
+    transform: scaleY(0.08);
+  }
+}
+
+.robot-eye-blink {
+  animation: robotEyeBlink 4.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes voiceWave {
+  0%, 100% {
+    transform: scaleY(0.35);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.animate-voice-wave {
+  animation: voiceWave 1s ease-in-out infinite;
+  transform-origin: center;
+}

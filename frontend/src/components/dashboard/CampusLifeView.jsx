@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   FileCheck,
   MessageCircle,
@@ -14,6 +14,7 @@ import {
   REVIEW_LABELS,
   SENIORS_DATA,
 } from '../../data/campusData';
+import { GROUP_LABELS } from '../../data/forYouData';
 import { useLang } from '../../context/LanguageContext';
 
 const CAMPUS_TABS = [
@@ -72,7 +73,20 @@ export default function CampusLifeView({ student }) {
     loadLS('vetri360_hostel_visits', []),
   );
 
-  const currentSet = MOCK_SETS[mockIdx] || MOCK_SETS[0];
+  const studentGroup = student?.group || '';
+  const groupLabel = GROUP_LABELS[studentGroup] || '';
+  const groupMockSets = studentGroup
+    ? MOCK_SETS.filter((m) => m.groups?.includes(studentGroup))
+    : MOCK_SETS;
+  const visibleMockSets = groupMockSets.length > 0 ? groupMockSets : MOCK_SETS;
+
+  useEffect(() => {
+    setMockIdx(0);
+    setAnswers({});
+    setSubmittedResult(null);
+  }, [studentGroup]);
+
+  const currentSet = visibleMockSets[mockIdx] || visibleMockSets[0];
 
   const handleSubmitMock = (e) => {
     e.preventDefault();
@@ -184,8 +198,14 @@ export default function CampusLifeView({ student }) {
       {tab === 'mock' && (
         <div className="space-y-5">
           <div className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
+            {groupLabel && (
+              <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-[11px] font-bold text-brand-800">
+                <span>12th group:</span>
+                <span>{groupLabel}</span>
+              </div>
+            )}
             <div className="flex flex-wrap gap-2">
-              {MOCK_SETS.map((m, idx) => (
+              {visibleMockSets.map((m, idx) => (
                 <button
                   key={m.title}
                   type="button"

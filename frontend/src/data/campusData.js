@@ -1,6 +1,38 @@
 export const MOCK_SETS = [
   {
+    title: 'Computer Science',
+    groups: ['cs'],
+    questions: [
+      {
+        q: 'Which data structure follows LIFO (Last In, First Out)?',
+        options: ['Queue', 'Stack', 'Linked List', 'Array'],
+        answer: 1,
+      },
+      {
+        q: 'In Python, what is the output of len("Vetri360")?',
+        options: ['7', '8', '9', 'Error'],
+        answer: 1,
+      },
+      {
+        q: 'Which logic gate outputs 1 only when BOTH inputs are 1?',
+        options: ['OR', 'XOR', 'AND', 'NAND'],
+        answer: 2,
+      },
+      {
+        q: 'What is the binary equivalent of decimal 10?',
+        options: ['1001', '1010', '1100', '1011'],
+        answer: 1,
+      },
+      {
+        q: 'Which SQL command is used to retrieve data from a table?',
+        options: ['INSERT', 'UPDATE', 'SELECT', 'DELETE'],
+        answer: 2,
+      },
+    ],
+  },
+  {
     title: 'Biology (NEET)',
+    groups: ['bm', 'ps'],
     questions: [
       {
         q: 'Which organelle is called the powerhouse of the cell?',
@@ -31,6 +63,7 @@ export const MOCK_SETS = [
   },
   {
     title: 'Physics',
+    groups: ['bm', 'cs', 'ps'],
     questions: [
       {
         q: 'SI unit of force?',
@@ -61,6 +94,7 @@ export const MOCK_SETS = [
   },
   {
     title: 'Maths (TNEA / JEE)',
+    groups: ['bm', 'cs'],
     questions: [
       {
         q: 'd/dx (x²) = ?',
@@ -90,7 +124,173 @@ export const MOCK_SETS = [
     ],
   },
   {
+    title: 'Commerce & Accountancy',
+    groups: ['com', 'comnm'],
+    questions: [
+      {
+        q: 'In double-entry bookkeeping, every transaction affects at least…',
+        options: ['One account', 'Two accounts', 'Three accounts', 'No account'],
+        answer: 1,
+      },
+      {
+        q: 'Assets = Liabilities + ?',
+        options: ['Revenue', 'Capital', 'Expenses', 'Drawings'],
+        answer: 1,
+      },
+      {
+        q: 'Which financial statement shows profit or loss for a period?',
+        options: ['Balance Sheet', 'Trial Balance', 'Income Statement', 'Cash Book'],
+        answer: 2,
+      },
+      {
+        q: 'GST stands for…',
+        options: [
+          'General Sales Tax',
+          'Goods and Services Tax',
+          'Government Service Tariff',
+          'Gross Supply Tax',
+        ],
+        answer: 1,
+      },
+      {
+        q: 'Which body regulates the stock market in India?',
+        options: ['RBI', 'SEBI', 'IRDAI', 'NABARD'],
+        answer: 1,
+      },
+    ],
+  },
+  {
+    title: 'Business Maths',
+    groups: ['com'],
+    questions: [
+      {
+        q: 'Simple interest on ₹5,000 at 10% p.a. for 2 years is…',
+        options: ['₹500', '₹1,000', '₹1,050', '₹1,500'],
+        answer: 1,
+      },
+      {
+        q: 'If cost price is ₹400 and selling price is ₹480, profit % is…',
+        options: ['15%', '20%', '25%', '16%'],
+        answer: 1,
+      },
+      {
+        q: 'Mean of 10, 20, 30, 40 is…',
+        options: ['20', '25', '30', '35'],
+        answer: 1,
+      },
+      {
+        q: 'A matrix with equal number of rows and columns is called a…',
+        options: ['Row matrix', 'Zero matrix', 'Square matrix', 'Unit matrix'],
+        answer: 2,
+      },
+      {
+        q: 'If a : b = 2 : 3 and b = 15, then a = ?',
+        options: ['8', '10', '12', '14'],
+        answer: 1,
+      },
+    ],
+  },
+  {
+    title: 'Humanities & GK',
+    groups: ['arts'],
+    questions: [
+      {
+        q: 'Which article of the Indian Constitution guarantees Right to Equality?',
+        options: ['Article 14', 'Article 19', 'Article 21', 'Article 32'],
+        answer: 0,
+      },
+      {
+        q: 'Who wrote the Tamil classic Thirukkural?',
+        options: ['Kambar', 'Ilango Adigal', 'Thiruvalluvar', 'Avvaiyar'],
+        answer: 2,
+      },
+      {
+        q: 'The Sangam age is associated with which region of India?',
+        options: ['North India', 'East India', 'South India', 'West India'],
+        answer: 2,
+      },
+      {
+        q: 'Which body is the upper house of the Indian Parliament?',
+        options: ['Lok Sabha', 'Rajya Sabha', 'Vidhan Sabha', 'Gram Sabha'],
+        answer: 1,
+      },
+      {
+        q: 'Psychology is primarily the scientific study of…',
+        options: [
+          'Rocks and minerals',
+          'Human mind and behaviour',
+          'Ancient coins',
+          'Economic tariffs',
+        ],
+        answer: 1,
+      },
+    ],
+  },
+  {
+    title: 'Vocational & Trade Skills',
+    groups: ['voc'],
+    questions: [
+      {
+        q: 'Which PPE item protects eyes during welding or grinding?',
+        options: ['Safety goggles', 'Ear plugs', 'Apron', 'Safety shoes'],
+        answer: 0,
+      },
+      {
+        q: 'In electrical wiring, the green/yellow wire is normally used for…',
+        options: ['Phase / Live', 'Neutral', 'Earthing', 'Fuse'],
+        answer: 2,
+      },
+      {
+        q: 'Which tool is used to measure small external/internal lengths accurately?',
+        options: ['Hammer', 'Vernier caliper', 'Chisel', 'Spanner'],
+        answer: 1,
+      },
+      {
+        q: '5S workplace methodology starts with…',
+        options: ['Sort', 'Sell', 'Save', 'Sign'],
+        answer: 0,
+      },
+      {
+        q: 'Which instrument measures electric current in a circuit?',
+        options: ['Voltmeter', 'Ammeter', 'Barometer', 'Thermometer'],
+        answer: 1,
+      },
+    ],
+  },
+  {
+    title: '10th Foundation',
+    groups: ['ten'],
+    questions: [
+      {
+        q: 'Sum of angles in a triangle is…',
+        options: ['90°', '180°', '270°', '360°'],
+        answer: 1,
+      },
+      {
+        q: 'Chemical symbol for Sodium is…',
+        options: ['So', 'Sd', 'Na', 'K'],
+        answer: 2,
+      },
+      {
+        q: 'If 3x + 6 = 21, then x = ?',
+        options: ['3', '4', '5', '6'],
+        answer: 2,
+      },
+      {
+        q: 'Which gas do plants absorb during photosynthesis?',
+        options: ['Oxygen', 'Nitrogen', 'Carbon dioxide', 'Hydrogen'],
+        answer: 2,
+      },
+      {
+        q: 'HCF of 12 and 18 is…',
+        options: ['2', '3', '6', '12'],
+        answer: 2,
+      },
+    ],
+  },
+  {
     title: 'Aptitude',
+    groups: ['bm', 'cs', 'ps', 'com', 'comnm', 'arts', 'voc', 'ten'],
     questions: [
       {
         q: '20% of 150 = ?',

@@ -6,16 +6,15 @@ import {
   MessageSquare,
   Compass,
   GraduationCap,
-  BookOpen,
   Award,
   Calendar,
   Star,
   Briefcase,
-  Wallet,
   Users,
   Pencil,
   X,
   Trophy,
+  Code2,
 } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
 import ForYouView from '../components/dashboard/ForYouView';
@@ -25,6 +24,9 @@ import AdmissionJourneyView from '../components/dashboard/AdmissionJourneyView';
 import MentorshipView from '../components/dashboard/MentorshipView';
 import FundingView from '../components/dashboard/FundingView';
 import CampusLifeView from '../components/dashboard/CampusLifeView';
+import LearnView from '../components/dashboard/LearnView';
+import JobsView from '../components/dashboard/JobsView';
+import BookSessionView from '../components/dashboard/BookSessionView';
 import heroChibiRobot from '../assets/hero-chibi-robot.png';
 import { useLang } from '../context/LanguageContext';
 import {
@@ -45,6 +47,8 @@ const SIDEBAR_HUBS = [
   { id: 'mentorship', label: 'Career mentorship', icon: Users },
   { id: 'campus', label: 'Practice & campus life', icon: Trophy },
   { id: 'funding', label: 'Scholarships & exams', icon: Award },
+  { id: 'learn', label: 'Pro courses & events', icon: Code2 },
+  { id: 'jobs', label: 'Internships & jobs', icon: Briefcase },
   { id: 'book', label: 'Book a session', icon: Calendar },
 ];
 
@@ -64,11 +68,11 @@ const DASHBOARD_CARDS = [
     icon: Compass,
   },
   {
-    id: 'guides',
-    title: 'Career guides & aptitude test',
+    id: 'mentorship',
+    title: 'Career mentorship',
     description:
-      'Aptitude test, future career guidebook, jobs & salary roadmap.',
-    icon: BookOpen,
+      'Connect with mentors and explore guided career pathways.',
+    icon: Users,
   },
   {
     id: 'foryou',
@@ -90,11 +94,11 @@ const DASHBOARD_CARDS = [
     icon: Sparkles,
   },
   {
-    id: 'money',
-    title: 'Fees, loans & insurance',
+    id: 'campus',
+    title: 'Practice & campus life',
     description:
-      'Fee structures of 234 colleges (TN + Bengaluru), pay fees, loans.',
-    icon: Wallet,
+      'Group-based mock tests, student reviews & seniors, and hostel finder.',
+    icon: Trophy,
   },
   {
     id: 'jobs',
@@ -103,10 +107,10 @@ const DASHBOARD_CARDS = [
     icon: Briefcase,
   },
   {
-    id: 'parent',
-    title: 'Parent corner',
-    description: 'Share progress with parents in Tamil on WhatsApp.',
-    icon: Users,
+    id: 'book',
+    title: 'Book a session',
+    description: 'Schedule a 1-on-1 counselling slot with a Vetri360 counsellor.',
+    icon: Calendar,
   },
 ];
 
@@ -416,6 +420,12 @@ export default function StudentDashboardPage() {
             <FundingView student={student} />
           ) : activeHub === 'campus' ? (
             <CampusLifeView student={student} />
+          ) : activeHub === 'learn' ? (
+            <LearnView />
+          ) : activeHub === 'jobs' ? (
+            <JobsView onBookMockInterview={() => setActiveHub('ask')} />
+          ) : activeHub === 'book' ? (
+            <BookSessionView student={student} />
           ) : activeHub === 'home' ? (
             <>
               {/* KPI Summary Row */}

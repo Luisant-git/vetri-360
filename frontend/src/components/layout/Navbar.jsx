@@ -45,7 +45,11 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-brand-100/80 bg-white/85 backdrop-blur-lg">
-      <div className="flex h-18 w-full items-center justify-between gap-4 px-5 sm:px-8 lg:px-14 xl:px-20">
+      <div
+        className={`flex h-18 w-full items-center justify-between gap-4 ${
+          user ? 'px-6' : 'px-5 sm:px-8 lg:px-14 xl:px-20'
+        }`}
+      >
         <BrandLogo />
 
         {/* Desktop Nav */}

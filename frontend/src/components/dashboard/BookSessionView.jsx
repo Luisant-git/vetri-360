@@ -6,6 +6,7 @@ import {
   TIME_SLOTS,
 } from '../../data/bookSessionData';
 import { useLang } from '../../context/LanguageContext';
+import { useToast } from '../../context/ToastContext';
 
 const BOOKINGS_KEY = 'vetri360_bookings';
 
@@ -44,6 +45,7 @@ function createInitialForm(student, today) {
 
 export default function BookSessionView({ student }) {
   const { tr } = useLang();
+  const { showToast } = useToast();
   const today = getTodayISO();
 
   const [bookings, setBookings] = useState(loadBookings);
@@ -89,7 +91,7 @@ export default function BookSessionView({ student }) {
       notes: form.notes.trim(),
       fee: selectedSession.fee,
       durationMin: selectedSession.durationMin,
-      status: 'Scheduled',
+      status: 'Pending',
       createdAt: today,
     };
 
@@ -97,21 +99,29 @@ export default function BookSessionView({ student }) {
     setBookings(updated);
     saveBookings(updated);
     setForm(createInitialForm(student, today));
+    showToast(
+      tr(
+        'Booking requested! A Vetri360 counsellor will confirm by phone.',
+        'முன்பதிவு அனுப்பப்பட்டது! Vetri360 ஆலோசகர் தொலைபேசியில் உறுதிப்படுத்துவார்.',
+      ),
+    );
   };
 
   const handleCancelBooking = (id) => {
     const updated = bookings.filter((b) => b.id !== id);
     setBookings(updated);
     saveBookings(updated);
+    showToast(tr('Booking cancelled', 'முன்பதிவு ரத்து செய்யப்பட்டது'), 'info');
   };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
-        <span className="text-[11px] font-extrabold uppercase tracking-wider text-accent-600">
-          {tr('Counselling appointment', 'ஆலோசனை நேரம்')}
-        </span>
+      {/* Page Header */}
+      <div className="rounded-2xl border border-brand-100/80 bg-white px-6 py-5">
+        <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-accent-600">
+          <Calendar className="h-3.5 w-3.5" />
+          <span>{tr('Counselling appointment', 'ஆலோசனை நேரம்')}</span>
+        </div>
         <h2 className="mt-1 font-display text-2xl font-extrabold text-brand-900">
           {tr('Book a counselling session', 'ஆலோசனை நேரத்தை முன்பதிவு செய்யுங்கள்')}
         </h2>
@@ -279,7 +289,15 @@ export default function BookSessionView({ student }) {
                   <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700">
                     {b.date} · {b.timeSlot}
                   </span>
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      b.status === 'Pending'
+                        ? 'bg-amber-50 text-amber-700'
+                        : b.status === 'Cancelled'
+                          ? 'bg-red-50 text-red-700'
+                          : 'bg-emerald-50 text-emerald-700'
+                    }`}
+                  >
                     {b.status}
                   </span>
                   <button

@@ -9,6 +9,7 @@ import {
   Plus,
   Trash2,
   CheckCircle2,
+  Compass,
 } from 'lucide-react';
 import {
   COMPARE_COLLEGES,
@@ -19,6 +20,11 @@ import {
 } from '../../data/journeyData';
 import { COMMUNITIES, GROUP_LABELS } from '../../data/forYouData';
 import { useLang } from '../../context/LanguageContext';
+import { useToast } from '../../context/ToastContext';
+import {
+  recordStudentActivity,
+  removeStudentActivity,
+} from '../../utils/studentActivityLog';
 import CollegeFeesView from './CollegeFeesView';
 
 const JOURNEY_TABS = [
@@ -49,6 +55,7 @@ function saveLS(key, val) {
 
 export default function AdmissionJourneyView({ student, onAskCounsellor }) {
   const { tr } = useLang();
+  const { showToast } = useToast();
   const [tab, setTab] = useState('predict');
 
   const studentGroup = student?.group || '';
@@ -137,18 +144,30 @@ export default function AdmissionJourneyView({ student, onAskCounsellor }) {
     ];
     setApps(next);
     saveLS('vetri360_apps', next);
+    recordStudentActivity({
+      type: 'shortlist',
+      title: college,
+      meta: [course || 'B.E / B.Tech', note].filter(Boolean).join(' · '),
+    });
+    showToast(`Shortlisted ${college}`);
   };
 
   const removeApp = (id) => {
+    const target = apps.find((a) => a.id === id);
     const next = apps.filter((a) => a.id !== id);
     setApps(next);
     saveLS('vetri360_apps', next);
+    if (target?.college) {
+      removeStudentActivity('shortlist', target.college);
+    }
+    showToast('Removed from shortlist', 'info');
   };
 
   const setDocItemStatus = (docName, st) => {
     const next = { ...docStatus, [docName]: st };
     setDocStatus(next);
     saveLS('vetri360_docs', next);
+    showToast(`${docName}: ${st}`);
   };
 
   const addReminder = (title, date) => {
@@ -159,12 +178,14 @@ export default function AdmissionJourneyView({ student, onAskCounsellor }) {
     ];
     setReminders(next);
     saveLS('vetri360_reminders', next);
+    showToast(`Alert added: ${title.trim()}`);
   };
 
   const removeReminder = (id) => {
     const next = reminders.filter((r) => r.id !== id);
     setReminders(next);
     saveLS('vetri360_reminders', next);
+    showToast('Alert removed', 'info');
   };
 
   // Compute prediction results
@@ -199,11 +220,12 @@ export default function AdmissionJourneyView({ student, onAskCounsellor }) {
 
   return (
     <div className="space-y-6">
-      {/* Header + Sub-Tab Navigation */}
-      <div className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
-        <span className="text-[11px] font-extrabold uppercase tracking-wider text-accent-600">
-          {tr('Admission Workspace', 'சேர்க்கை வழிகாட்டி')}
-        </span>
+      {/* Page Header + Sub-Tab Navigation */}
+      <div className="rounded-2xl border border-brand-100/80 bg-white px-6 py-5">
+        <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-accent-600">
+          <Compass className="h-3.5 w-3.5" />
+          <span>{tr('Admission Workspace', 'சேர்க்கை வழிகாட்டி')}</span>
+        </div>
         <h2 className="mt-1 font-display text-2xl font-extrabold text-brand-900">
           {tr('My admission journey', 'என் சேர்க்கை பயணம்')}
         </h2>

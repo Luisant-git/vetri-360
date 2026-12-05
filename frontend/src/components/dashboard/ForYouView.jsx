@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { GraduationCap, Award, FileText, Layers, ChevronDown, ExternalLink } from 'lucide-react';
 import { GROUP_LABELS, getForYouData } from '../../data/forYouData';
 import { useLang } from '../../context/LanguageContext';
+import { useToast } from '../../context/ToastContext';
 
 export default function ForYouView({ student, onSelectGroup }) {
   const { tr } = useLang();
+  const { showToast } = useToast();
   const [editingGroup, setEditingGroup] = useState(false);
 
   const handleGroupSelect = (e) => {
@@ -12,6 +14,7 @@ export default function ForYouView({ student, onSelectGroup }) {
     if (!nextGroup) return;
     onSelectGroup?.(nextGroup);
     setEditingGroup(false);
+    showToast(`Updated 12th group to ${GROUP_LABELS[nextGroup] || nextGroup}`);
   };
 
   if (!student?.group) {
@@ -53,12 +56,13 @@ export default function ForYouView({ student, onSelectGroup }) {
 
   return (
     <div className="space-y-6">
-      {/* Header Card */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-100/80 bg-white px-6 py-5">
         <div>
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-accent-600">
-            {tr('Personalized for your group', 'உங்கள் பிரிவிற்கான பரிந்துரைகள்')}
-          </span>
+          <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-accent-600">
+            <GraduationCap className="h-3.5 w-3.5" />
+            <span>{tr('Personalized for your group', 'உங்கள் பிரிவிற்கான பரிந்துரைகள்')}</span>
+          </div>
           <h2 className="mt-1 font-display text-2xl font-extrabold text-brand-900">
             {tr('For you', 'உங்களுக்கானவை')} · {groupLabel}
           </h2>

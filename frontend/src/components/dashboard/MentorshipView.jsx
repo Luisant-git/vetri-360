@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { Users, CheckCircle2, Trash2 } from 'lucide-react';
 import { useLang } from '../../context/LanguageContext';
+import { useToast } from '../../context/ToastContext';
+import {
+  getStudentApprovalStatus,
+  recordStudentActivity,
+  removeStudentActivity,
+} from '../../utils/studentActivityLog';
 
 const LEVELS = ['10th', '11th', '12th', 'Diploma', 'UG', 'PG'];
 
@@ -62,6 +68,7 @@ function loadRegistrations() {
 
 export default function MentorshipView({ student }) {
   const { tr } = useLang();
+  const { showToast } = useToast();
   const [level, setLevel] = useState(student?.group === 'ten' ? '10th' : '12th');
   const [name, setName] = useState(student?.name || '');
   const [mode, setMode] = useState('Online');
@@ -90,9 +97,16 @@ export default function MentorshipView({ student }) {
     } catch {
       // ignore storage errors
     }
+    recordStudentActivity({
+      type: 'mentorship',
+      title: `${level} batch · ${mode}`,
+      meta: date,
+    });
+    showToast(`Registered for ${level} mentorship batch`);
   };
 
   const handleRemove = (id) => {
+    const target = registrations.find((r) => r.id === id);
     const next = registrations.filter((r) => r.id !== id);
     setRegistrations(next);
     try {
@@ -100,12 +114,16 @@ export default function MentorshipView({ student }) {
     } catch {
       // ignore storage errors
     }
+    if (target) {
+      removeStudentActivity('mentorship', `${target.level} batch · ${target.mode}`);
+    }
+    showToast('Mentorship registration removed', 'info');
   };
 
   return (
     <div className="space-y-6">
-      {/* Header + Level Tabs */}
-      <div className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
+      {/* Page Header + Level Tabs */}
+      <div className="rounded-2xl border border-brand-100/80 bg-white px-6 py-5">
         <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-accent-600">
           <Users className="h-3.5 w-3.5" />
           <span>{tr('Free for registered students', 'பதிவு செய்த மாணவர்களுக்கு இலவசம்')}</span>
@@ -267,9 +285,23 @@ export default function MentorshipView({ student }) {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                      <CheckCircle2 className="h-3 w-3" /> {reg.status}
-                    </span>
+                    {(() => {
+                      const st = getStudentApprovalStatus(
+                        'mentorship',
+                        `${reg.level} batch · ${reg.mode}`,
+                      );
+                      const cls =
+                        st === 'Approved'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : st === 'Rejected'
+                            ? 'bg-red-50 text-red-700'
+                            : 'bg-amber-50 text-amber-700';
+                      return (
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${cls}`}>
+                          <CheckCircle2 className="h-3 w-3" /> {st}
+                        </span>
+                      );
+                    })()}
                     <button
                       type="button"
                       onClick={() => handleRemove(reg.id)}

@@ -3,23 +3,27 @@ import {
   FileCheck,
   MessageCircle,
   Building2,
-  PhoneCall,
   CheckCircle2,
   Star,
+  Trophy,
 } from 'lucide-react';
 import {
   HOSTELS_DATA,
   INITIAL_REVIEWS,
   MOCK_SETS,
   REVIEW_LABELS,
-  SENIORS_DATA,
 } from '../../data/campusData';
 import { GROUP_LABELS } from '../../data/forYouData';
 import { useLang } from '../../context/LanguageContext';
+import { useToast } from '../../context/ToastContext';
+import {
+  getStudentApprovalStatus,
+  recordStudentActivity,
+} from '../../utils/studentActivityLog';
 
 const CAMPUS_TABS = [
   { id: 'mock', label: 'Mock tests', ta: 'மாதிரித் தேர்வுகள்', icon: FileCheck },
-  { id: 'reviews', label: 'Reviews & seniors', ta: 'மதிப்புரை & சீனியர்கள்', icon: MessageCircle },
+  { id: 'reviews', label: 'College reviews', ta: 'கல்லூரி மதிப்புரைகள்', icon: MessageCircle },
   { id: 'hostel', label: 'Hostel finder', ta: 'விடுதி தேடல்', icon: Building2 },
 ];
 
@@ -42,6 +46,7 @@ function saveLS(key, val) {
 
 export default function CampusLifeView({ student }) {
   const { tr } = useLang();
+  const { showToast } = useToast();
   const [tab, setTab] = useState('mock');
 
   // 1. Mock tests state
@@ -52,10 +57,7 @@ export default function CampusLifeView({ student }) {
     loadLS('vetri360_mock_scores', []),
   );
 
-  // 2. Reviews & seniors state
-  const [seniorCalls, setSeniorCalls] = useState(() =>
-    loadLS('vetri360_senior_calls', []),
-  );
+  // 2. Reviews state
   const [reviews, setReviews] = useState(() =>
     loadLS('vetri360_reviews', INITIAL_REVIEWS),
   );
@@ -90,6 +92,17 @@ export default function CampusLifeView({ student }) {
 
   const handleSubmitMock = (e) => {
     e.preventDefault();
+    const unanswered = currentSet.questions.filter((_, qi) => answers[qi] == null);
+    if (unanswered.length > 0) {
+      showToast(
+        tr(
+          `Please answer all ${currentSet.questions.length} questions before submitting.`,
+          `சமர்ப்பிப்பதற்கு முன் அனைத்து ${currentSet.questions.length} கேள்விகளுக்கும் பதிலளிக்கவும்.`,
+        ),
+        'error',
+      );
+      return;
+    }
     const score = currentSet.questions.reduce(
       (sum, q, qi) => sum + (answers[qi] === q.answer ? 1 : 0),
       0,
@@ -105,13 +118,14 @@ export default function CampusLifeView({ student }) {
     const nextHistory = [result, ...mockHistory].slice(0, 20);
     setMockHistory(nextHistory);
     saveLS('vetri360_mock_scores', nextHistory);
-  };
-
-  const handleRequestSeniorCall = (seniorName) => {
-    if (seniorCalls.includes(seniorName)) return;
-    const next = [...seniorCalls, seniorName];
-    setSeniorCalls(next);
-    saveLS('vetri360_senior_calls', next);
+    recordStudentActivity({
+      type: 'mock',
+      title: currentSet.title,
+      meta: `${score} / ${currentSet.questions.length}`,
+      ans: { ...answers },
+      allowDuplicate: true,
+    });
+    showToast(`Mock test submitted: ${score} / ${currentSet.questions.length}`);
   };
 
   const handleSubmitReview = (e) => {
@@ -126,6 +140,7 @@ export default function CampusLifeView({ student }) {
         ratings: [...revForm.ratings],
         text: revForm.text.trim(),
         status: 'Pending verification',
+        createdAt: new Date().toISOString().slice(0, 10),
         isUser: true,
       },
       ...reviews,
@@ -133,6 +148,7 @@ export default function CampusLifeView({ student }) {
     setReviews(next);
     saveLS('vetri360_reviews', next);
     setRevForm({ college: '', year: '1st year', ratings: [4, 4, 4, 4], text: '' });
+    showToast('Review submitted for verification');
   };
 
   const handleRequestHostelVisit = (hostelName) => {
@@ -140,6 +156,8 @@ export default function CampusLifeView({ student }) {
     const next = [...hostelVisits, hostelName];
     setHostelVisits(next);
     saveLS('vetri360_hostel_visits', next);
+    recordStudentActivity({ type: 'hostel', title: hostelName });
+    showToast(`Visit requested for ${hostelName}`);
   };
 
   const filteredHostels = HOSTELS_DATA.filter(
@@ -150,17 +168,18 @@ export default function CampusLifeView({ student }) {
 
   const isCollegeStudent = Boolean(
     student?.isCollegeStudent ||
-      student?.college ||
-      ['ug', 'pg', 'diploma'].includes((student?.level || '').toLowerCase()),
+    student?.college ||
+    ['ug', 'pg', 'diploma'].includes((student?.level || '').toLowerCase()),
   );
 
   return (
     <div className="space-y-6">
-      {/* Header + Sub-tabs */}
-      <div className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
-        <span className="text-[11px] font-extrabold uppercase tracking-wider text-accent-600">
-          {tr('Practice & Campus Life', 'பயிற்சி & வளாக வாழ்க்கை')}
-        </span>
+      {/* Page Header + Sub-tabs */}
+      <div className="rounded-2xl border border-brand-100/80 bg-white px-6 py-5">
+        <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-accent-600">
+          <Trophy className="h-3.5 w-3.5" />
+          <span>{tr('Practice & Campus Life', 'பயிற்சி & வளாக வாழ்க்கை')}</span>
+        </div>
         <h2 className="mt-1 font-display text-2xl font-extrabold text-brand-900">
           {tr('Practice & campus life', 'பயிற்சி & வளாக வாழ்க்கை')}
         </h2>
@@ -180,11 +199,10 @@ export default function CampusLifeView({ student }) {
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
-                  active
-                    ? 'bg-brand-900 text-white shadow-xs'
-                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-brand-50'
-                }`}
+                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${active
+                  ? 'bg-brand-900 text-white shadow-xs'
+                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-brand-50'
+                  }`}
               >
                 <Icon className={`h-3.5 w-3.5 ${active ? 'text-accent-400' : 'text-brand-600'}`} />
                 <span>{tr(t.label, t.ta)}</span>
@@ -214,11 +232,10 @@ export default function CampusLifeView({ student }) {
                     setAnswers({});
                     setSubmittedResult(null);
                   }}
-                  className={`rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
-                    mockIdx === idx
-                      ? 'bg-accent-500 text-white'
-                      : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-brand-50'
-                  }`}
+                  className={`rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${mockIdx === idx
+                    ? 'bg-accent-500 text-white'
+                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-brand-50'
+                    }`}
                 >
                   {m.title}
                 </button>
@@ -255,19 +272,17 @@ export default function CampusLifeView({ student }) {
                           <div className="mt-0.5 text-xs text-slate-500">
                             {ok
                               ? `✓ Correct: ${q.options[q.answer]}`
-                              : `✗ Your answer: ${
-                                  submittedResult.ans[qi] != null
-                                    ? q.options[submittedResult.ans[qi]]
-                                    : '—'
-                                } · Correct: ${q.options[q.answer]}`}
+                              : `✗ Your answer: ${submittedResult.ans[qi] != null
+                                ? q.options[submittedResult.ans[qi]]
+                                : '—'
+                              } · Correct: ${q.options[q.answer]}`}
                           </div>
                         </div>
                         <span
-                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                            ok
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-red-50 text-red-700'
-                          }`}
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${ok
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-red-50 text-red-700'
+                            }`}
                         >
                           {ok ? 'Right' : 'Wrong'}
                         </span>
@@ -301,11 +316,10 @@ export default function CampusLifeView({ student }) {
                       {q.options.map((opt, oi) => (
                         <label
                           key={opt}
-                          className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${
-                            answers[qi] === oi
-                              ? 'border-brand-600 bg-brand-50 text-brand-900'
-                              : 'border-slate-200 hover:bg-slate-50'
-                          }`}
+                          className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${answers[qi] === oi
+                            ? 'border-brand-600 bg-brand-50 text-brand-900'
+                            : 'border-slate-200 hover:bg-slate-50'
+                            }`}
                         >
                           <input
                             type="radio"
@@ -365,54 +379,9 @@ export default function CampusLifeView({ student }) {
         </div>
       )}
 
-      {/* TAB 2: REVIEWS & SENIORS */}
+      {/* TAB 2: COLLEGE REVIEWS */}
       {tab === 'reviews' && (
         <div className="space-y-6">
-          {/* Talk to a Senior */}
-          <div>
-            <h3 className="mb-3 font-display text-base font-extrabold text-brand-900">
-              {tr('Talk to a senior', 'சீனியருடன் பேசுங்கள்')}
-            </h3>
-            <div className="grid gap-4 sm:grid-cols-3">
-              {SENIORS_DATA.map((s) => {
-                const requested = seniorCalls.includes(s.name);
-                return (
-                  <div
-                    key={s.name}
-                    className="flex flex-col justify-between rounded-2xl border border-brand-100 bg-white p-5 shadow-sm"
-                  >
-                    <div>
-                      <div className="font-display text-base font-extrabold text-brand-900">
-                        {s.name}
-                      </div>
-                      <p className="mt-1 text-xs font-semibold text-brand-700">
-                        {s.course}
-                      </p>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {s.college} · from {s.from}
-                      </p>
-                    </div>
-                    <div className="mt-4">
-                      {requested ? (
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Call requested
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleRequestSeniorCall(s.name)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-brand-800 cursor-pointer"
-                        >
-                          <PhoneCall className="h-3.5 w-3.5 text-accent-400" />
-                          <span>Request 15-min call</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
 
           {/* Reviews List */}
           <div>
@@ -435,11 +404,10 @@ export default function CampusLifeView({ student }) {
                       </span>
                     </div>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                        r.status === 'Live'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-amber-50 text-amber-700'
-                      }`}
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${r.status === 'Live'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-amber-50 text-amber-700'
+                        }`}
                     >
                       {r.status}
                     </span>
@@ -554,11 +522,10 @@ export default function CampusLifeView({ student }) {
                     key={t}
                     type="button"
                     onClick={() => setHostelType(t)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                      hostelType === t
-                        ? 'bg-brand-900 text-white'
-                        : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-brand-50'
-                    }`}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${hostelType === t
+                      ? 'bg-brand-900 text-white'
+                      : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-brand-50'
+                      }`}
                   >
                     {t}
                   </button>
@@ -570,11 +537,10 @@ export default function CampusLifeView({ student }) {
                     key={loc}
                     type="button"
                     onClick={() => setHostelLoc(loc)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                      hostelLoc === loc
-                        ? 'bg-accent-500 text-white'
-                        : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-brand-50'
-                    }`}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${hostelLoc === loc
+                      ? 'bg-accent-500 text-white'
+                      : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-brand-50'
+                      }`}
                   >
                     {loc}
                   </button>
@@ -611,9 +577,20 @@ export default function CampusLifeView({ student }) {
                       <span className="text-xs font-normal text-slate-500"> / mo</span>
                     </span>
                     {visited ? (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
-                        <CheckCircle2 className="h-3 w-3" /> Visit requested
-                      </span>
+                      (() => {
+                        const st = getStudentApprovalStatus('hostel', h.name);
+                        const cls =
+                          st === 'Approved'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : st === 'Rejected'
+                              ? 'bg-red-50 text-red-700'
+                              : 'bg-amber-50 text-amber-700';
+                        return (
+                          <span className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold ${cls}`}>
+                            <CheckCircle2 className="h-3 w-3" /> Visit requested · {st}
+                          </span>
+                        );
+                      })()
                     ) : (
                       <button
                         type="button"

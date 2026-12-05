@@ -16,6 +16,7 @@ import {
   RASI_TA,
 } from '../../utils/jothidamEngine';
 import { useLang } from '../../context/LanguageContext';
+import { useToast } from '../../context/ToastContext';
 import { COURSES } from '../../data/forYouData';
 
 const CLASS_OPTIONS = [
@@ -294,6 +295,7 @@ function runCalculation(form) {
 
 export default function AstrologyView({ student }) {
   const { lang, tr } = useLang();
+  const { showToast } = useToast();
 
   const initialForm = useMemo(
     () => ({
@@ -317,16 +319,17 @@ export default function AstrologyView({ student }) {
   const handleCalculate = (e) => {
     e.preventDefault();
     if (!form.dob || !form.tob) {
-      setError(
-        tr(
-          'Please enter both Date of birth and Time of birth.',
-          'பிறந்த தேதி மற்றும் பிறந்த நேரம் இரண்டையும் உள்ளிடவும்.',
-        ),
+      const msg = tr(
+        'Please enter both Date of birth and Time of birth.',
+        'பிறந்த தேதி மற்றும் பிறந்த நேரம் இரண்டையும் உள்ளிடவும்.',
       );
+      setError(msg);
+      showToast(msg, 'error');
       return;
     }
     setError('');
     setResult(runCalculation(form));
+    showToast(tr('Birth chart & Dasa–Bhukti updated', 'ஜாதகம் & தசை–புத்தி கணிக்கப்பட்டது'));
   };
 
   const formatDate = (date) =>
@@ -359,8 +362,8 @@ export default function AstrologyView({ student }) {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
+      {/* Page Header */}
+      <div className="rounded-2xl border border-brand-100/80 bg-white px-6 py-5">
         <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-accent-600">
           <Star className="h-3.5 w-3.5" />
           <span>{tr('Vedic Astrology · Lahiri Ayanamsa', 'வேத ஜோதிடம் · லாஹிரி அயனாம்சம்')}</span>

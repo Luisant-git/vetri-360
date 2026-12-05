@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { LanguageProvider } from './context/LanguageContext';
+import { ToastProvider } from './context/ToastContext';
 import HomePage from './pages/HomePage';
 import AuthPlaceholderPage from './pages/AuthPlaceholderPage';
 import StudentDashboardPage from './pages/StudentDashboardPage';
@@ -20,16 +21,19 @@ function ScrollToTop() {
 export default function App() {
   return (
     <LanguageProvider>
-      <BrowserRouter>
-        <ScrollToTop />
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/register" element={<AuthPlaceholderPage mode="register" />} />
-          <Route path="/login" element={<AuthPlaceholderPage mode="login" />} />
-          <Route path="/dashboard" element={<StudentDashboardPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
+      <ToastProvider>
+        <BrowserRouter>
+          <ScrollToTop />
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/register" element={<AuthPlaceholderPage mode="register" />} />
+            <Route path="/login" element={<AuthPlaceholderPage mode="login" />} />
+            <Route path="/dashboard" element={<StudentDashboardPage />} />
+          <Route path="/dashboard/:hub" element={<StudentDashboardPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </ToastProvider>
     </LanguageProvider>
   );
 }

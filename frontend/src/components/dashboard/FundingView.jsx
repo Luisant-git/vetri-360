@@ -70,11 +70,12 @@ export default function FundingView({ student }) {
 
   return (
     <div className="space-y-6">
-      {/* Header + Sub-tabs */}
-      <div className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
-        <span className="text-[11px] font-extrabold uppercase tracking-wider text-accent-600">
-          {tr('Scholarships & Entrance Exams', 'உதவித்தொகை & நுழைவுத் தேர்வுகள்')}
-        </span>
+      {/* Page Header + Sub-tabs */}
+      <div className="rounded-2xl border border-brand-100/80 bg-white px-6 py-5">
+        <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-accent-600">
+          <Award className="h-3.5 w-3.5" />
+          <span>{tr('Scholarships & Entrance Exams', 'உதவித்தொகை & நுழைவுத் தேர்வுகள்')}</span>
+        </div>
         <h2 className="mt-1 font-display text-2xl font-extrabold text-brand-900">
           {tr('Scholarships & entrance exams', 'உதவித்தொகை & நுழைவுத் தேர்வுகள்')}
         </h2>

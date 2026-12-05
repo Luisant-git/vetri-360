@@ -14,6 +14,7 @@ import {
   SAMPLE_TNEA_COLLEGES,
 } from '../../data/journeyData';
 import { useLang } from '../../context/LanguageContext';
+import { useToast } from '../../context/ToastContext';
 
 const SUGGESTED_PROMPTS = [
   {
@@ -197,6 +198,7 @@ function buildAiReply(query, student, lang) {
 
 export default function AskVetriAiView({ student }) {
   const { lang, tr } = useLang();
+  const { showToast } = useToast();
   const studentName = student?.name || 'Student';
   const groupLabel =
     GROUP_LABELS[student?.group] || student?.group || '12th Student';
@@ -279,6 +281,7 @@ export default function AskVetriAiView({ student }) {
     try {
       navigator.clipboard?.writeText(text);
       setCopiedId(id);
+      showToast(tr('Response copied to clipboard', 'பதில் நகலெடுக்கப்பட்டது'));
       setTimeout(() => setCopiedId(null), 1500);
     } catch {
       // ignore clipboard errors
@@ -395,7 +398,7 @@ export default function AskVetriAiView({ student }) {
                 <img
                   src={heroChibiRobot}
                   alt="Yazhini AI"
-                  className="mt-1 h-8 w-8 shrink-0 rounded-full border border-brand-200 bg-brand-900 object-contain p-0.5"
+                  className="mt-1 h-8 w-8 shrink-0 object-contain"
                 />
               )}
 
@@ -445,7 +448,7 @@ export default function AskVetriAiView({ student }) {
             <img
               src={heroChibiRobot}
               alt="Yazhini AI typing"
-              className="mt-1 h-8 w-8 shrink-0 rounded-full border border-brand-200 bg-brand-900 object-contain p-0.5"
+              className="mt-1 h-8 w-8 shrink-0 object-contain"
             />
             <div className="rounded-2xl rounded-tl-sm border border-brand-100 bg-white px-4 py-3 shadow-sm">
               <div className="flex items-center gap-1.5">
@@ -519,14 +522,6 @@ export default function AskVetriAiView({ student }) {
                 )}
               </div>
             )}
-
-            <button
-              type="button"
-              onClick={handleVoiceToggle}
-              className="shrink-0 rounded-lg bg-brand-900 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-brand-800 cursor-pointer"
-            >
-              {tr('Done', 'முடிந்தது')}
-            </button>
           </div>
         ) : (
           <input

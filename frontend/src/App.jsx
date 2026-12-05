@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { LanguageProvider } from './context/LanguageContext';
 import { ToastProvider } from './context/ToastContext';
+import FloatingActions from './components/layout/FloatingActions';
 import HomePage from './pages/HomePage';
 import AuthPlaceholderPage from './pages/AuthPlaceholderPage';
 import StudentDashboardPage from './pages/StudentDashboardPage';
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="/dashboard/:hub" element={<StudentDashboardPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          <FloatingActions />
         </BrowserRouter>
       </ToastProvider>
     </LanguageProvider>

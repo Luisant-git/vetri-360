@@ -252,6 +252,20 @@ export default function AskVetriAiView({ student }) {
       time: nowLabel,
     };
 
+    if (recognitionRef.current) {
+      recognitionRef.current.onresult = null;
+      recognitionRef.current.onend = null;
+      recognitionRef.current.onerror = null;
+      try {
+        recognitionRef.current.abort();
+      } catch {
+        // ignore
+      }
+      recognitionRef.current = null;
+    }
+    setListening(false);
+    setLiveTranscript('');
+
     setMessages((prev) => [...prev, userMsg]);
     if (textToSend === undefined) setInput('');
     setIsTyping(true);

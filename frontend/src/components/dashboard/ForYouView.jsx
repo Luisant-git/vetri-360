@@ -4,18 +4,92 @@ import { GROUP_LABELS, getForYouData } from '../../data/forYouData';
 import { useLang } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
 
-export default function ForYouView({ student, onSelectGroup }) {
+const EDUCATION_LEVELS = [
+  { value: '10th', label: 'Completed 10th' },
+  { value: '11th', label: 'Completed 11th' },
+  { value: '12th', label: 'Completed 12th' },
+  { value: 'Diploma', label: 'Completed Diploma' },
+  { value: 'UG', label: 'Completed / Studying UG' },
+  { value: 'PG', label: 'Completed / Studying PG' },
+];
+
+const STAGE_OPTIONS = {
+  '10th': [
+    { value: 'bm', label: '11th / integrated – Biology + Maths (PCMB)' },
+    { value: 'cs', label: '11th / integrated – Computer Science + Maths' },
+    { value: 'ps', label: '11th / integrated – Pure Science (PCB)' },
+    { value: 'com', label: '11th / integrated – Commerce' },
+    { value: 'arts', label: '11th / integrated – Arts / Humanities' },
+    { value: 'voc', label: '11th / integrated – Vocational' },
+  ],
+  '11th': [
+    { value: 'bm', label: '12th – Biology + Maths (PCMB)' },
+    { value: 'cs', label: '12th – Computer Science + Maths' },
+    { value: 'ps', label: '12th – Pure Science (PCB)' },
+    { value: 'com', label: '12th – Commerce with Maths' },
+    { value: 'comnm', label: '12th – Commerce without Maths' },
+    { value: 'arts', label: '12th – Arts / Humanities' },
+    { value: 'voc', label: '12th – Vocational' },
+  ],
+  '12th': [
+    { value: 'bm', label: 'Biology – Maths (PCMB)' },
+    { value: 'cs', label: 'Computer Science – Maths' },
+    { value: 'ps', label: 'Pure Science (PCB, no Maths)' },
+    { value: 'com', label: 'Commerce with Maths / Business Maths' },
+    { value: 'comnm', label: 'Commerce without Maths' },
+    { value: 'arts', label: 'Arts / Humanities' },
+    { value: 'voc', label: 'Vocational' },
+  ],
+  Diploma: [
+    { value: 'civil', label: 'Civil Engineering' },
+    { value: 'mechanical', label: 'Mechanical Engineering' },
+    { value: 'eee', label: 'Electrical & Electronics Engineering' },
+    { value: 'ece', label: 'Electronics & Communication Engineering' },
+    { value: 'cse', label: 'Computer Engineering / IT' },
+    { value: 'mechatronics', label: 'Mechatronics' },
+    { value: 'nursing', label: 'Nursing' },
+    { value: 'pharmacy', label: 'Pharmacy' },
+  ],
+  UG: [
+    { value: 'engineering', label: 'Engineering / Technology' },
+    { value: 'medical', label: 'Medical / Allied Health' },
+    { value: 'science', label: 'Science' },
+    { value: 'commerce', label: 'Commerce / Management' },
+    { value: 'arts', label: 'Arts / Humanities' },
+    { value: 'law', label: 'Law' },
+  ],
+  PG: [
+    { value: 'mtech', label: 'M.E / M.Tech' },
+    { value: 'msc', label: 'M.Sc' },
+    { value: 'mba', label: 'MBA / Management' },
+    { value: 'mca', label: 'MCA' },
+    { value: 'ma', label: 'MA / Humanities' },
+    { value: 'llm', label: 'LLM / Law' },
+  ],
+};
+
+export default function ForYouView({ student, onSelectGroup, onSelectEducationLevel }) {
   const { tr } = useLang();
   const { showToast } = useToast();
   const [editingGroup, setEditingGroup] = useState(false);
+
+  const handleLevelSelect = (e) => {
+    const nextLevel = e.target.value;
+    if (!nextLevel) return;
+    onSelectEducationLevel?.(nextLevel);
+  };
 
   const handleGroupSelect = (e) => {
     const nextGroup = e.target.value;
     if (!nextGroup) return;
     onSelectGroup?.(nextGroup);
     setEditingGroup(false);
-    showToast(`Updated 12th group to ${GROUP_LABELS[nextGroup] || nextGroup}`);
+    showToast(`Updated to ${stageOptions.find((option) => option.value === nextGroup)?.label || nextGroup}`);
   };
+
+  const level = student?.educationLevel || '';
+  const levelLabel = EDUCATION_LEVELS.find((item) => item.value === level)?.label || level;
+  const stageOptions = STAGE_OPTIONS[level] || STAGE_OPTIONS['12th'];
 
   if (!student?.group) {
     return (
@@ -25,26 +99,35 @@ export default function ForYouView({ student, onSelectGroup }) {
         </h2>
         <p className="mt-1 text-sm text-slate-600">
           {tr(
-            'Select your 12th group to see courses, entrance exams and scholarships tailored for you.',
-            'உங்களுக்கான படிப்புகள், நுழைவுத் தேர்வுகள் மற்றும் உதவித்தொகைகளைப் பார்க்க உங்கள் 12-ஆம் வகுப்பு பிரிவைத் தேர்ந்தெடுக்கவும்.',
+            'Choose your completed level and current group or branch to see matching courses and opportunities.',
+            'பொருத்தமான படிப்புகள் மற்றும் வாய்ப்புகளைப் பார்க்க உங்கள் நிறைவு நிலை மற்றும் தற்போதைய பிரிவு/துறையைத் தேர்ந்தெடுக்கவும்.',
           )}
         </p>
-        <div className="mt-4">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <select
-            aria-label="Select your 12th group"
-            value=""
-            onChange={handleGroupSelect}
+            aria-label="Select completed education level"
+            value={level}
+            onChange={handleLevelSelect}
             className="rounded-xl border border-brand-200 bg-white px-3.5 py-2 text-xs font-semibold text-brand-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
           >
-            <option value="">
-              {tr('Select your 12th group…', 'உங்கள் 12-ஆம் வகுப்பு பிரிவைத் தேர்ந்தெடுக்கவும்…')}
-            </option>
-            {Object.entries(GROUP_LABELS).map(([val, label]) => (
-              <option key={val} value={val}>
-                {label}
-              </option>
+            <option value="">Select completed level…</option>
+            {EDUCATION_LEVELS.map((item) => (
+              <option key={item.value} value={item.value}>{item.label}</option>
             ))}
           </select>
+          {level && (
+            <select
+              aria-label="Select group or branch"
+              value=""
+              onChange={handleGroupSelect}
+              className="rounded-xl border border-brand-200 bg-white px-3.5 py-2 text-xs font-semibold text-brand-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+            >
+              <option value="">Select group / branch…</option>
+              {stageOptions.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
     );
@@ -68,8 +151,8 @@ export default function ForYouView({ student, onSelectGroup }) {
           </h2>
           <p className="mt-1 text-xs text-slate-600 sm:text-sm">
             {tr(
-              'Courses, entrance exams and scholarships filtered for your 12th group',
-              'உங்கள் 12-ஆம் வகுப்பு பிரிவிற்கு ஏற்ப வடிகட்டப்பட்ட படிப்புகள், தேர்வுகள் & உதவித்தொகைகள்',
+              `Courses, entrance exams and scholarships filtered for ${levelLabel}${levelLabel ? ' · ' : ''}${stageOptions.find((option) => option.value === student.group)?.label || groupLabel}`,
+              `உங்கள் ${levelLabel} மற்றும் பிரிவிற்கு ஏற்ப வடிகட்டப்பட்ட படிப்புகள், தேர்வுகள் & உதவித்தொகைகள்`,
             )}
             {student.community ? ` (${student.community})` : ''}
             {student.gender ? ` · ${student.gender}` : ''}.
@@ -79,14 +162,14 @@ export default function ForYouView({ student, onSelectGroup }) {
         {editingGroup ? (
           <div className="flex items-center gap-2">
             <select
-              aria-label="Change your 12th group"
+              aria-label="Change your group or branch"
               value={student.group}
               onChange={handleGroupSelect}
               className="rounded-xl border border-brand-200 bg-white px-3.5 py-2 text-xs font-semibold text-brand-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
             >
-              {Object.entries(GROUP_LABELS).map(([val, label]) => (
-                <option key={val} value={val}>
-                  {label}
+              {stageOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
                 </option>
               ))}
             </select>

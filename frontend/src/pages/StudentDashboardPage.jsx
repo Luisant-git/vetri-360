@@ -40,6 +40,70 @@ import {
 } from '../data/forYouData';
 import { DOCUMENT_LISTS } from '../data/journeyData';
 
+const EDUCATION_LEVELS = [
+  { value: '10th', label: 'Completed 10th' },
+  { value: '11th', label: 'Completed 11th' },
+  { value: '12th', label: 'Completed 12th' },
+  { value: 'Diploma', label: 'Completed Diploma' },
+  { value: 'UG', label: 'Completed / Studying UG' },
+  { value: 'PG', label: 'Completed / Studying PG' },
+];
+
+const PROFILE_STAGE_OPTIONS = {
+  '10th': [
+    ['bm', '11th / integrated – Biology + Maths (PCMB)'],
+    ['cs', '11th / integrated – Computer Science + Maths'],
+    ['ps', '11th / integrated – Pure Science (PCB)'],
+    ['com', '11th / integrated – Commerce'],
+    ['arts', '11th / integrated – Arts / Humanities'],
+    ['voc', '11th / integrated – Vocational'],
+  ],
+  '11th': [
+    ['bm', '12th – Biology + Maths (PCMB)'],
+    ['cs', '12th – Computer Science + Maths'],
+    ['ps', '12th – Pure Science (PCB)'],
+    ['com', '12th – Commerce with Maths'],
+    ['comnm', '12th – Commerce without Maths'],
+    ['arts', '12th – Arts / Humanities'],
+    ['voc', '12th – Vocational'],
+  ],
+  '12th': [
+    ['bm', 'Biology – Maths (PCMB)'],
+    ['cs', 'Computer Science – Maths'],
+    ['ps', 'Pure Science (PCB, no Maths)'],
+    ['com', 'Commerce with Maths / Business Maths'],
+    ['comnm', 'Commerce without Maths'],
+    ['arts', 'Arts / Humanities'],
+    ['voc', 'Vocational'],
+  ],
+  Diploma: [
+    ['civil', 'Civil Engineering'],
+    ['mechanical', 'Mechanical Engineering'],
+    ['eee', 'Electrical & Electronics Engineering'],
+    ['ece', 'Electronics & Communication Engineering'],
+    ['cse', 'Computer Engineering / IT'],
+    ['mechatronics', 'Mechatronics'],
+    ['nursing', 'Nursing'],
+    ['pharmacy', 'Pharmacy'],
+  ],
+  UG: [
+    ['engineering', 'Engineering / Technology'],
+    ['medical', 'Medical / Allied Health'],
+    ['science', 'Science'],
+    ['commerce', 'Commerce / Management'],
+    ['arts', 'Arts / Humanities'],
+    ['law', 'Law'],
+  ],
+  PG: [
+    ['mtech', 'M.E / M.Tech'],
+    ['msc', 'M.Sc'],
+    ['mba', 'MBA / Management'],
+    ['mca', 'MCA'],
+    ['ma', 'MA / Humanities'],
+    ['llm', 'LLM / Law'],
+  ],
+};
+
 const SIDEBAR_HUBS = [
   { id: 'home', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'foryou', label: 'For you (my group)', icon: GraduationCap },
@@ -167,17 +231,24 @@ export default function StudentDashboardPage() {
     }
   };
 
+  const updateEducationLevel = (nextLevel) => {
+    if (!nextLevel) return;
+    saveStudent({ ...(student || {}), educationLevel: nextLevel, group: '' });
+    showToast(`Education level updated to ${nextLevel}`);
+  };
+
   const updateGroup = (nextGroup) => {
     if (!nextGroup) return;
     saveStudent({ ...(student || {}), group: nextGroup });
     setEditingGroup(false);
-    showToast(`12th group updated to ${GROUP_LABELS[nextGroup] || nextGroup}`);
+    showToast(`Group / branch updated to ${GROUP_LABELS[nextGroup] || nextGroup}`);
   };
 
   const handleGroupChange = (e) => updateGroup(e.target.value);
 
   const openEditProfile = () => {
     setProfileDraft({
+      educationLevel: student?.educationLevel || '',
       group: student?.group || '',
       course: student?.course || '',
       community: student?.community || '',
@@ -193,6 +264,7 @@ export default function StudentDashboardPage() {
     e.preventDefault();
     saveStudent({
       ...(student || {}),
+      educationLevel: profileDraft.educationLevel,
       group: profileDraft.group,
       course: profileDraft.course,
       community: profileDraft.community,
@@ -412,17 +484,16 @@ export default function StudentDashboardPage() {
                   ) : (
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="text-xs text-brand-100/90">
-                        Select your 12th group to filter courses, exams and
-                        scholarships:
+                        Select your completed level and group / branch to filter courses, exams and scholarships:
                       </div>
                       <div className="flex items-center gap-2">
                         <select
-                          aria-label="Select your 12th group"
+                          aria-label="Select your group or branch"
                           value={student?.group || ''}
                           onChange={handleGroupChange}
                           className="rounded-xl border border-white/20 bg-white px-3.5 py-2 text-xs font-semibold text-brand-900 outline-none focus:ring-2 focus:ring-accent-400"
                         >
-                          <option value="">Select your 12th group…</option>
+                          <option value="">Select your group / branch…</option>
                           {Object.entries(GROUP_LABELS).map(([val, label]) => (
                             <option key={val} value={val}>
                               {label}
@@ -446,7 +517,11 @@ export default function StudentDashboardPage() {
             )}
 
             {activeHub === 'foryou' ? (
-              <ForYouView student={student} onSelectGroup={updateGroup} />
+              <ForYouView
+                student={student}
+                onSelectGroup={updateGroup}
+                onSelectEducationLevel={updateEducationLevel}
+              />
             ) : activeHub === 'ask' ? (
               <AskVetriAiView student={student} />
             ) : activeHub === 'jothidam' ? (
@@ -562,18 +637,43 @@ export default function StudentDashboardPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">
-                    12th group
+                    Completed education level
+                  </label>
+                  <select
+                    value={profileDraft.educationLevel || ''}
+                    onChange={(e) =>
+                      setProfileDraft((p) => ({
+                        ...p,
+                        educationLevel: e.target.value,
+                        group: '',
+                      }))
+                    }
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500"
+                  >
+                    <option value="">Select completed level…</option>
+                    {EDUCATION_LEVELS.map((level) => (
+                      <option key={level.value} value={level.value}>
+                        {level.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Group / branch
                   </label>
                   <select
                     value={profileDraft.group || ''}
                     onChange={(e) =>
                       setProfileDraft((p) => ({ ...p, group: e.target.value }))
                     }
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500"
+                    disabled={!profileDraft.educationLevel}
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500 disabled:bg-slate-100 disabled:text-slate-400"
                   >
-                    <option value="">Select 12th group…</option>
-                    {Object.entries(GROUP_LABELS).map(([val, label]) => (
-                      <option key={val} value={val}>
+                    <option value="">Select group / branch…</option>
+                    {(PROFILE_STAGE_OPTIONS[profileDraft.educationLevel] || []).map(([value, label]) => (
+                      <option key={value} value={value}>
                         {label}
                       </option>
                     ))}

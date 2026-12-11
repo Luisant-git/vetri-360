@@ -107,7 +107,7 @@ const TA_DICT = {
 
   // Auth / Register / Login
   'Your success, 360°': 'உங்கள் வெற்றி, 360°',
-  'One login for students, counsellors and partner agents.': 'மாணவர்கள், ஆலோசகர்கள் மற்றும் முகவர்களுக்கான ஒரே உள்நுழைவு.',
+  'One login for students, counsellors and partner mentors.': 'மாணவர்கள், ஆலோசகர்கள் மற்றும் வழிகாட்டிகளுக்கான ஒரே உள்நுழைவு.',
   'Real cut-off data': 'உண்மையான கட்-ஆஃப் தரவு',
   'TNEA & TN medical 2023–2026, by college, branch and community.': 'கல்லூரி, பிரிவு மற்றும் சமூகம் வாரியாக 2023–2026 TNEA & மருத்துவ கட்-ஆஃப்.',
   'AI counsellor in Tamil': 'தமிழில் AI ஆலோசகர்',
@@ -163,7 +163,8 @@ const TA_DICT = {
 
   // Admin & Team Portal
   'Overview': 'மேலோட்டம்',
-  'Team & agents': 'குழு & முகவர்கள்',
+  'Team & mentors': 'குழு & வழிகாட்டிகள்',
+  'Mentors': 'வழிகாட்டிகள்',
   'Students by group': 'பிரிவு வாரியான மாணவர்கள்',
   'Bookings & activity': 'முன்பதிவு & செயல்பாடு',
   'Admin Portal': 'நிர்வாக தளம்',
@@ -172,13 +173,13 @@ const TA_DICT = {
   'Team Workspace': 'குழு பணியிடம்',
   'Sign out': 'வெளியேறு',
   'Registered students': 'பதிவு செய்த மாணவர்கள்',
-  'Agent leads': 'முகவர் பரிந்துரைகள்',
+  'Mentor leads': 'வழிகாட்டி பரிந்துரைகள்',
   'Admissions': 'சேர்க்கைகள்',
   'Session bookings': 'ஆலோசனை முன்பதிவுகள்',
   'Students by 12th group': '12-ஆம் வகுப்பு பிரிவு வாரியான மாணவர்கள்',
   'College reviews moderation': 'கல்லூரி மதிப்புரை சரிபார்ப்பு',
   'Courses, events & jobs': 'படிப்புகள், நிகழ்வுகள் & வேலைகள்',
-  'Agent leads & admissions': 'முகவர் பரிந்துரைகள் & சேர்க்கைகள்',
+  'Mentor leads & admissions': 'வழிகாட்டி பரிந்துரைகள் & சேர்க்கைகள்',
   'Recent session bookings': 'சமீபத்திய ஆலோசனை முன்பதிவுகள்',
 
   // Footer & Enquiry

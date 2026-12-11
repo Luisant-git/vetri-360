@@ -1,5 +1,6 @@
 export const DUMMY_STUDENT_REGISTER = {
   name: 'Kavya S',
+  educationLevel: '12th',
   group: 'cs',
   course: 'B.E / B.Tech (Engineering)',
   dob: '2008-05-14',

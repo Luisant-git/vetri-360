@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Eye, EyeOff, Phone, X } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
@@ -9,6 +9,7 @@ import {
   DUMMY_LOGIN_ACCOUNTS,
   DUMMY_STUDENT_REGISTER,
 } from '../data/dummyStudentData';
+import { INITIAL_AGENTS } from '../data/adminData';
 
 const WELCOME_POINTS = [
   {
@@ -27,15 +28,13 @@ const WELCOME_POINTS = [
   },
 ];
 
-const TWELFTH_GROUPS = [
-  { value: 'bm', label: 'Biology – Maths (PCMB)' },
-  { value: 'cs', label: 'Computer Science – Maths' },
-  { value: 'ps', label: 'Pure Science (PCB, no Maths)' },
-  { value: 'com', label: 'Commerce with Maths / Business Maths' },
-  { value: 'comnm', label: 'Commerce without Maths' },
-  { value: 'arts', label: 'Arts / Humanities' },
-  { value: 'voc', label: 'Vocational' },
-  { value: 'ten', label: 'Finished 10th only' },
+const EDUCATION_LEVELS = [
+  { value: '10th', label: 'Completed 10th' },
+  { value: '11th', label: 'Completed 11th' },
+  { value: '12th', label: 'Completed 12th' },
+  { value: 'Diploma', label: 'Completed Diploma' },
+  { value: 'UG', label: 'Completed / Studying UG' },
+  { value: 'PG', label: 'Completed / Studying PG' },
 ];
 
 const COMMUNITIES = ['OC', 'BC', 'BCM', 'MBC', 'SC', 'SCA', 'ST'];
@@ -70,14 +69,14 @@ const ROLES = [
   {
     id: 'admin',
     label: 'Admin',
-    description: 'Agents, payments and reports',
+    description: 'Mentors, payments and reports',
   },
 ];
 
 const INITIAL_FORM = {
   name: '',
+  educationLevel: '',
   group: '',
-  course: '',
   dob: '',
   birthTime: '',
   birthPlace: '',
@@ -93,6 +92,31 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
   const { showToast } = useToast();
   const isRegister = mode === 'register';
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const urlRefCode = (
+    searchParams.get('ref') ||
+    searchParams.get('mentor') ||
+    searchParams.get('agent') ||
+    ''
+  ).trim();
+  const resolvedReferrer = (() => {
+    if (!urlRefCode) return { label: 'Admin (Direct)', isMentorLink: false };
+    try {
+      const raw = localStorage.getItem('vetri360_agents');
+      const list = raw ? JSON.parse(raw) : INITIAL_AGENTS;
+      const match = list.find(
+        (m) =>
+          m.id?.toLowerCase() === urlRefCode.toLowerCase() ||
+          m.name?.toLowerCase() === urlRefCode.toLowerCase(),
+      );
+      if (match) {
+        return { label: `${match.name} / ${match.id}`, isMentorLink: true };
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return { label: urlRefCode, isMentorLink: true };
+  })();
   const [role, setRole] = useState('student');
   const [form, setForm] = useState(INITIAL_FORM);
   const [error, setError] = useState('');
@@ -155,12 +179,8 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
         failValidation('Please enter your full name (at least 2 characters).');
         return;
       }
-      if (!form.group) {
-        failValidation('Please select your 12th group.');
-        return;
-      }
-      if (!form.course) {
-        failValidation('Please select your interested course.');
+      if (!form.educationLevel) {
+        failValidation('Please select your completed education level.');
         return;
       }
       if (!emailValid) {
@@ -182,12 +202,12 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
 
         const profile = {
           name: form.name.trim(),
+          educationLevel: form.educationLevel,
           group: form.group,
-          course: form.course,
           dob: form.dob,
           birthTime: form.birthTime,
           birthPlace: form.birthPlace.trim(),
-          referredBy: form.referredBy.trim(),
+          referredBy: resolvedReferrer.label,
           community: form.community,
           gender: form.gender,
           email,
@@ -221,18 +241,40 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
     const demoAccount = DUMMY_LOGIN_ACCOUNTS[role];
 
     if (role === 'team' || role === 'admin') {
-      if (!demoAccount || email !== demoAccount.email.toLowerCase()) {
+      let matchedAccount =
+        demoAccount && email === demoAccount.email.toLowerCase()
+          ? demoAccount
+          : null;
+
+      if (!matchedAccount && role === 'team') {
+        try {
+          const raw = localStorage.getItem('vetri360_team_accounts');
+          const customTeam = raw ? JSON.parse(raw) : {};
+          if (customTeam[email]) {
+            matchedAccount = customTeam[email];
+          }
+        } catch {
+          // ignore storage errors
+        }
+      }
+
+      if (!matchedAccount) {
         failValidation(`No ${role} account found for this email.`);
         return;
       }
-      if (form.password !== demoAccount.password) {
+      if (form.password !== matchedAccount.password) {
         failValidation('Incorrect password. Please try again.');
         return;
       }
       try {
+        const profilePayload = matchedAccount.profile || {
+          name: matchedAccount.name,
+          email: matchedAccount.email,
+          area: matchedAccount.area,
+        };
         localStorage.setItem(
           'vetri360_student',
-          JSON.stringify({ ...demoAccount.profile, role }),
+          JSON.stringify({ ...profilePayload, role }),
         );
       } catch {
         // ignore storage errors
@@ -306,7 +348,7 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
                 {t('Your success, 360°')}
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-brand-100/85">
-                {t('One login for students, counsellors and partner agents.')}
+                {t('One login for students, counsellors and partner mentors.')}
               </p>
 
               <ul className="mt-8 space-y-5">
@@ -422,54 +464,28 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
                       Educational details
                     </div>
 
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="reg-group"
-                          className="block text-xs font-semibold text-slate-700"
-                        >
-                          12th group *
-                        </label>
-                        <select
-                          id="reg-group"
-                          name="grp"
-                          required
-                          value={form.group}
-                          onChange={handleChange('group')}
-                          className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-                        >
-                          <option value="">Select your 12th group…</option>
-                          {TWELFTH_GROUPS.map((g) => (
-                            <option key={g.value} value={g.value}>
-                              {g.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="reg-course"
-                          className="block text-xs font-semibold text-slate-700"
-                        >
-                          Interested course *
-                        </label>
-                        <select
-                          id="reg-course"
-                          name="course"
-                          required
-                          value={form.course}
-                          onChange={handleChange('course')}
-                          className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-                        >
-                          <option value="">Select target course…</option>
-                          {COURSES.map((c) => (
-                            <option key={c} value={c}>
-                              {c}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                    <div>
+                      <label
+                        htmlFor="reg-education-level"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        Completed education level *
+                      </label>
+                      <select
+                        id="reg-education-level"
+                        name="educationLevel"
+                        required
+                        value={form.educationLevel}
+                        onChange={handleChange('educationLevel')}
+                        className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                      >
+                        <option value="">Select completed level…</option>
+                        {EDUCATION_LEVELS.map((level) => (
+                          <option key={level.value} value={level.value}>
+                            {level.label}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -587,24 +603,12 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
                     </div>
                   </div>
 
-                  {/* Referred Team / Agent */}
-                  <div>
-                    <label
-                      htmlFor="reg-referred-by"
-                      className="block text-xs font-semibold text-slate-700"
-                    >
-                      Referred team / agent name or ID
-                    </label>
-                    <input
-                      id="reg-referred-by"
-                      name="referredBy"
-                      type="text"
-                      value={form.referredBy}
-                      onChange={handleChange('referredBy')}
-                      placeholder="e.g. Karthik / AG-014 (optional)"
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-                    />
-                  </div>
+                  {resolvedReferrer.isMentorLink && (
+                    <div className="rounded-xl border border-brand-200 bg-brand-50/70 px-3.5 py-2 text-xs font-semibold text-brand-900">
+                      Registering under Mentor:{' '}
+                      <span className="font-extrabold">{resolvedReferrer.label}</span>
+                    </div>
+                  )}
                 </>
               )}
 

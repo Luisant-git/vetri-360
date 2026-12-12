@@ -27,17 +27,15 @@ export default function BrandLogo({ dark = false, showTagline = true }) {
       </div>
       <div className="flex flex-col leading-none">
         <span
-          className={`font-display text-xl font-extrabold tracking-tight ${
-            dark ? 'text-white' : 'text-brand-900'
-          }`}
+          className={`font-display text-xl font-extrabold tracking-tight ${dark ? 'text-white' : 'text-brand-900'
+            }`}
         >
           Vetri<span className="text-accent-500">360</span>
         </span>
         {showTagline && (
           <span
-            className={`mt-0.5 text-[10px] font-bold uppercase tracking-[0.14em] ${
-              dark ? 'text-brand-100/75' : 'text-slate-500'
-            }`}
+            className={`mt-0.5 text-[10px] font-bold uppercase tracking-[0.14em] ${dark ? 'text-brand-100/75' : 'text-slate-500'
+              }`}
           >
             Student Portal
           </span>

@@ -17,7 +17,7 @@ import {
 } from '../../utils/jothidamEngine';
 import { useLang } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
-import { COURSES } from '../../data/forYouData';
+import { COURSES, STAGE_COURSE_OPTIONS } from '../../data/forYouData';
 
 const CLASS_OPTIONS = [
   { value: 'Class 6', en: 'Class 6', ta: '6ஆம் வகுப்பு' },
@@ -27,11 +27,22 @@ const CLASS_OPTIONS = [
   { value: 'Class 10', en: 'Class 10', ta: '10ஆம் வகுப்பு' },
   { value: 'Class 11', en: 'Class 11', ta: '11ஆம் வகுப்பு' },
   { value: 'Class 12', en: 'Class 12', ta: '12ஆம் வகுப்பு' },
+  { value: 'Diploma', en: 'Diploma / Polytechnic', ta: 'டிப்ளமோ / பாலிடெக்னிக்' },
   { value: 'UG', en: 'College – UG', ta: 'கல்லூரி – இளநிலை (UG)' },
   { value: 'PG', en: 'College – PG', ta: 'கல்லூரி – முதுநிலை (PG)' },
   { value: 'Competitive', en: 'Competitive Exam Prep', ta: 'போட்டித் தேர்வு தயாரிப்பு' },
   { value: 'Other', en: 'Other', ta: 'மற்றவை' },
 ];
+
+function mapEducationLevelToClass(level, group) {
+  if (level === '10th' || group === 'ten') return 'Class 10';
+  if (level === '11th') return 'Class 11';
+  if (level === '12th') return 'Class 12';
+  if (level === 'Diploma') return 'Diploma';
+  if (level === 'UG') return 'UG';
+  if (level === 'PG') return 'PG';
+  return 'Class 12';
+}
 
 const MARKS_OPTIONS = [
   { value: '', en: 'Not specified', ta: 'குறிப்பிடவில்லை' },
@@ -172,6 +183,58 @@ function buildSubjectForecast(
   const nakName = isTa ? NAK_TA[chart.nak] : NAK_EN[chart.nak];
   const astroProfile = DASA_CAREER_PROFILES[dasaIdx] || DASA_CAREER_PROFILES[8];
   const groupFallback = getGroupFallbackProfile(studentGroup, isTa);
+  const isPre11th = ['Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10'].includes(cls);
+  const is11th = cls === 'Class 11';
+  const isDiploma = cls === 'Diploma';
+  const isUg = cls === 'UG';
+
+  if (isPre11th) {
+    const chosen = targetCourse || (isTa ? '11-ஆம் வகுப்பு / டிப்ளமோ பிரிவு' : '11th / Diploma stream');
+    return {
+      shortTerm: isTa
+        ? `${rasiName} ராசி & ${dasaName} தசையின்படி அடுத்த 6–8 மாதங்களில் (${cls}): நீங்கள் தேர்ந்தெடுத்த "${chosen}" பிரிவில் சேர்ந்து படிப்பது உங்களுக்கு மிகவும் சாதகமாகவும் சிறப்பாகவும் இருக்கும்.`
+        : `Based on ${rasiName} & ${dasaName} Dasa — Next 6–8 months (${cls}): Choosing "${chosen}" is a great fit for you right now; your chart strongly supports this 11th / Diploma foundation.`,
+      longTerm: isTa
+        ? `${nakName} நட்சத்திர பலத்தால் 12-ஆம் வகுப்பு / டிப்ளமோ முடித்த பிறகு: ${astroProfile.taCareer} போன்ற உயர்ந்த துறைகளில் சிறந்து விளங்குவீர்கள்.`
+        : `With ${nakName} Nakshatra strength — After 12th / Diploma (3–5 years): Strong alignment to grow into ${astroProfile.enCareer}.`,
+    };
+  }
+
+  if (is11th) {
+    const chosen = targetCourse || astroProfile.enCollege;
+    return {
+      shortTerm: isTa
+        ? `${rasiName} ராசி & ${dasaName} தசையின்படி அடுத்த 8 மாதங்களில் (11-ஆம் வகுப்பு): 12-ஆம் வகுப்பு பொதுத்தேர்வு மற்றும் "${chosen}" இலக்குக்கான நுழைவுத் தேர்வுகளில் கவனம் செலுத்த சாதகமான காலம்.`
+        : `Based on ${rasiName} & ${dasaName} Dasa — Next 8 months (Class 11): Strong period to build your 12th board & entrance foundation toward "${chosen}".`,
+      longTerm: isTa
+        ? `${nakName} நட்சத்திர பலத்தால் அடுத்த 4–5 ஆண்டுகளில்: ${astroProfile.taCareer} ஆக உயர அதிக வாய்ப்புள்ளது.`
+        : `With ${nakName} Nakshatra strength — In 4–5 years: Well-aligned to grow into ${astroProfile.enCareer}.`,
+    };
+  }
+
+  if (isDiploma) {
+    const chosen = targetCourse || 'B.E / B.Tech (Lateral Entry — 2nd Year)';
+    return {
+      shortTerm: isTa
+        ? `${rasiName} ராசி & ${dasaName} தசையின்படி அடுத்த 8 மாதங்களில் (டிப்ளமோ): "${chosen}" அல்லது நேரடி தொழில்நுட்பப் பணியில் சேர சாதகமான காலம்.`
+        : `Based on ${rasiName} & ${dasaName} Dasa — Next 8 months (Diploma): Favourable period for "${chosen}" or core technical placement.`,
+      longTerm: isTa
+        ? `${nakName} நட்சத்திர பலத்தால் அடுத்த 3–4 ஆண்டுகளில்: ${astroProfile.taCareer} ஆக உயர அதிக வாய்ப்புள்ளது.`
+        : `With ${nakName} Nakshatra strength — In 3–4 years: Strong growth toward ${astroProfile.enCareer}.`,
+    };
+  }
+
+  if (isUg) {
+    const chosen = targetCourse || 'M.E / M.Tech / MBA / MCA';
+    return {
+      shortTerm: isTa
+        ? `${rasiName} ராசி & ${dasaName} தசையின்படி அடுத்த 8 மாதங்களில் (UG): "${chosen}" முதுநிலை (PG) படிப்பு அல்லது சிறந்த வேலைவாய்ப்பைப் பெற சாதகமான காலம்.`
+        : `Based on ${rasiName} & ${dasaName} Dasa — Next 8 months (UG): Great alignment for "${chosen}" PG admission or campus placement.`,
+      longTerm: isTa
+        ? `${nakName} நட்சத்திர பலத்தால் அடுத்த 3–5 ஆண்டுகளில்: ${astroProfile.taCareer} ஆக உயர அதிக வாய்ப்புள்ளது.`
+        : `With ${nakName} Nakshatra strength — In 3–5 years: Strong trajectory toward ${astroProfile.enCareer}.`,
+    };
+  }
 
   if (canMedical && (q.includes('nurs') || q.includes('allied') || q.includes('pharm'))) {
     return {
@@ -304,7 +367,7 @@ export default function AstrologyView({ student }) {
       dob: student?.dob || '',
       tob: student?.birthTime || '',
       placeIdx: matchPlaceIndex(student?.birthPlace),
-      cls: student?.group === 'ten' ? 'Class 10' : 'Class 12',
+      cls: mapEducationLevelToClass(student?.educationLevel, student?.group),
       course: student?.course || '',
       likes: '',
       marks: '',
@@ -474,11 +537,19 @@ export default function AstrologyView({ student }) {
               className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500"
             >
               <option value="">{tr('Select course…', 'படிப்பைத் தேர்ந்தெடுக்கவும்…')}</option>
-              {COURSES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
+              {(() => {
+                const baseList =
+                  STAGE_COURSE_OPTIONS[student?.educationLevel] || COURSES;
+                const optionsList =
+                  form.course && !baseList.includes(form.course)
+                    ? [form.course, ...baseList]
+                    : baseList;
+                return optionsList.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ));
+              })()}
             </select>
           </div>
 

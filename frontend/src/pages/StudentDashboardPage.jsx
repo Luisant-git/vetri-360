@@ -35,7 +35,9 @@ import {
   COMMUNITIES,
   COURSES,
   GENDERS,
+  getEducationLevelLabel,
   getForYouData,
+  getGroupOrBranchLabel,
   GROUP_LABELS,
 } from '../data/forYouData';
 import { DOCUMENT_LISTS } from '../data/journeyData';
@@ -214,7 +216,9 @@ export default function StudentDashboardPage() {
   const studentName = student?.name || 'Student';
   const studentEmail = student?.email || 'student@vetri360.in';
   const hasGroup = Boolean(student?.group);
-  const groupLabel = GROUP_LABELS[student?.group] || student?.group || '';
+  const groupLabel = hasGroup
+    ? getGroupOrBranchLabel(student?.educationLevel, student?.group)
+    : '';
 
   const saveStudent = (updated) => {
     setStudent(updated);
@@ -241,7 +245,9 @@ export default function StudentDashboardPage() {
     if (!nextGroup) return;
     saveStudent({ ...(student || {}), group: nextGroup });
     setEditingGroup(false);
-    showToast(`Group / branch updated to ${GROUP_LABELS[nextGroup] || nextGroup}`);
+    showToast(
+      `Group / branch updated to ${getGroupOrBranchLabel(student?.educationLevel, nextGroup)}`,
+    );
   };
 
   const handleGroupChange = (e) => updateGroup(e.target.value);
@@ -440,15 +446,23 @@ export default function StudentDashboardPage() {
                 </div>
 
                 <div className="mt-5 border-t border-white/15 pt-4">
-                  {hasGroup && !editingGroup ? (
+                  {(hasGroup || student?.educationLevel || student?.course) && !editingGroup ? (
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="rounded-full bg-accent-500 px-3 py-1 text-xs font-bold text-white">
-                          {groupLabel}
-                        </span>
+                        {student?.educationLevel && (
+                          <span className="rounded-full bg-accent-500 px-3 py-1 text-xs font-bold text-white">
+                            {getEducationLevelLabel(student.educationLevel)}
+                          </span>
+                        )}
+                        {hasGroup &&
+                          !(student?.educationLevel === '10th' && student?.course) && (
+                            <span className="rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-bold text-white">
+                              {groupLabel}
+                            </span>
+                          )}
                         {student?.course && (
                           <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-brand-50">
-                            {student.course}
+                            Interested: {student.course}
                           </span>
                         )}
                         {student?.community && (
@@ -469,7 +483,7 @@ export default function StudentDashboardPage() {
                           onClick={() => setEditingGroup(true)}
                           className="text-xs font-semibold text-brand-100 underline-offset-4 transition hover:text-accent-400 hover:underline cursor-pointer"
                         >
-                          {t('Change group')}
+                          {hasGroup ? t('Change group') : tr('Select group', 'பிரிவைத் தேர்ந்தெடு')}
                         </button>
                         <button
                           type="button"
@@ -494,7 +508,9 @@ export default function StudentDashboardPage() {
                           className="rounded-xl border border-white/20 bg-white px-3.5 py-2 text-xs font-semibold text-brand-900 outline-none focus:ring-2 focus:ring-accent-400"
                         >
                           <option value="">Select your group / branch…</option>
-                          {Object.entries(GROUP_LABELS).map(([val, label]) => (
+                          {(PROFILE_STAGE_OPTIONS[student?.educationLevel] ||
+                            Object.entries(GROUP_LABELS)
+                          ).map(([val, label]) => (
                             <option key={val} value={val}>
                               {label}
                             </option>

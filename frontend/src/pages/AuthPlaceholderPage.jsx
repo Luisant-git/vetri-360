@@ -10,6 +10,11 @@ import {
   DUMMY_STUDENT_REGISTER,
 } from '../data/dummyStudentData';
 import { INITIAL_AGENTS } from '../data/adminData';
+import {
+  EDUCATION_LEVELS,
+  STAGE_COURSE_OPTIONS,
+  STAGE_FIELD_LABELS,
+} from '../data/forYouData';
 
 const WELCOME_POINTS = [
   {
@@ -28,32 +33,8 @@ const WELCOME_POINTS = [
   },
 ];
 
-const EDUCATION_LEVELS = [
-  { value: '10th', label: 'Completed 10th' },
-  { value: '11th', label: 'Completed 11th' },
-  { value: '12th', label: 'Completed 12th' },
-  { value: 'Diploma', label: 'Completed Diploma' },
-  { value: 'UG', label: 'Completed / Studying UG' },
-  { value: 'PG', label: 'Completed / Studying PG' },
-];
-
 const COMMUNITIES = ['OC', 'BC', 'BCM', 'MBC', 'SC', 'SCA', 'ST'];
 const GENDERS = ['Girl', 'Boy'];
-
-const COURSES = [
-  'B.E / B.Tech (Engineering)',
-  'MBBS / BDS (Medical)',
-  'BSMS / BAMS / BHMS (AYUSH)',
-  'B.Sc Nursing / Allied Health / B.Pharm',
-  'B.Sc Agriculture / Horticulture / Veterinary',
-  'B.Sc Computer Science / BCA / Data Science',
-  'B.Com / BBA / CA / CMA',
-  'BA LLB (Law)',
-  'B.Arch / B.Des / Visual Communication',
-  'Arts / Science / Teaching',
-  'Diploma / Polytechnic / ITI',
-  'Other / Not decided yet',
-];
 
 const ROLES = [
   {
@@ -72,6 +53,33 @@ const ROLES = [
     description: 'Mentors, payments and reports',
   },
 ];
+
+function inferGroupFromCourse(educationLevel, course) {
+  const c = (course || '').toLowerCase();
+  if (!c) return '';
+  if (educationLevel === 'UG') {
+    if (c.includes('m.e') || c.includes('m.tech')) return 'mtech';
+    if (c.includes('mba')) return 'mba';
+    if (c.includes('mca')) return 'mca';
+    if (c.includes('m.sc')) return 'msc';
+    if (c.includes('llm')) return 'llm';
+    if (c.includes('m.com')) return 'commerce';
+    return 'engineering';
+  }
+  if (educationLevel === 'Diploma') {
+    if (c.includes('nursing')) return 'nursing';
+    if (c.includes('pharm')) return 'pharmacy';
+    if (c.includes('computer') || c.includes('it')) return 'cse';
+    return 'mechanical';
+  }
+  if (c.includes('bio-maths')) return 'bm';
+  if (c.includes('pure science') || c.includes('mbbs') || c.includes('ayush') || c.includes('nursing') || c.includes('agri')) return 'bm';
+  if (c.includes('computer') || c.includes('b.e') || c.includes('b.tech') || c.includes('bca')) return 'cs';
+  if (c.includes('commerce') || c.includes('b.com') || c.includes('bba')) return 'com';
+  if (c.includes('arts') || c.includes('llb') || c.includes('arch')) return 'arts';
+  if (c.includes('diploma')) return 'voc';
+  return '';
+}
 
 const INITIAL_FORM = {
   name: '',
@@ -200,10 +208,14 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
           return;
         }
 
+        const resolvedGroup =
+          form.group || inferGroupFromCourse(form.educationLevel, form.course);
+
         const profile = {
           name: form.name.trim(),
           educationLevel: form.educationLevel,
-          group: form.group,
+          group: resolvedGroup,
+          course: form.course,
           dob: form.dob,
           birthTime: form.birthTime,
           birthPlace: form.birthPlace.trim(),
@@ -476,7 +488,14 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
                         name="educationLevel"
                         required
                         value={form.educationLevel}
-                        onChange={handleChange('educationLevel')}
+                        onChange={(e) => {
+                          setError('');
+                          setForm((prev) => ({
+                            ...prev,
+                            educationLevel: e.target.value,
+                            course: '',
+                          }));
+                        }}
                         className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
                       >
                         <option value="">Select completed level…</option>
@@ -487,6 +506,32 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
                         ))}
                       </select>
                     </div>
+
+                    {form.educationLevel && (
+                      <div>
+                        <label
+                          htmlFor="reg-course"
+                          className="block text-xs font-semibold text-slate-700"
+                        >
+                          {STAGE_FIELD_LABELS[form.educationLevel]?.courseLabel ||
+                            'Interested course'}
+                        </label>
+                        <select
+                          id="reg-course"
+                          name="course"
+                          value={form.course}
+                          onChange={handleChange('course')}
+                          className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                        >
+                          <option value="">Select interested course…</option>
+                          {(STAGE_COURSE_OPTIONS[form.educationLevel] || []).map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
 
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div>

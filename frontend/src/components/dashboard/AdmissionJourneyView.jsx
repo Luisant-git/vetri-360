@@ -59,6 +59,11 @@ export default function AdmissionJourneyView({ student, onAskCounsellor }) {
   const [tab, setTab] = useState('predict');
 
   const studentGroup = student?.group || '';
+  const isPre12th =
+    student?.educationLevel === '10th' ||
+    student?.educationLevel === '11th' ||
+    studentGroup === 'ten';
+  const [showCollegePreview, setShowCollegePreview] = useState(false);
   const canEngineering = !studentGroup || ['bm', 'cs'].includes(studentGroup);
   const canMedical = !studentGroup || ['bm', 'ps'].includes(studentGroup);
 
@@ -230,16 +235,32 @@ export default function AdmissionJourneyView({ student, onAskCounsellor }) {
           {tr('My admission journey', 'என் சேர்க்கை பயணம்')}
         </h2>
         <p className="mt-1 text-xs text-slate-600 sm:text-sm">
-          {tr(
-            'Predict colleges, track applications, check required documents, set counselling alerts, and compare colleges side by side.',
-            'கல்லூரி கணிப்பு, விண்ணப்ப நிலை, தேவையான ஆவணங்கள், கலந்தாய்வு தேதிகள் மற்றும் கல்லூரி ஒப்பீடு அனைத்தும் ஒரே இடத்தில்.',
-          )}
+          {isPre12th
+            ? tr(
+                'Explore 11th school & Diploma streams, shortlist schools or polytechnics, check required documents, and track admission dates.',
+                '11-ஆம் வகுப்பு பள்ளி & டிப்ளமோ பிரிவுகள், தேவையான ஆவணங்கள் மற்றும் சேர்க்கை தேதிகள் அனைத்தும் ஒரே இடத்தில்.',
+              )
+            : tr(
+                'Predict colleges, track applications, check required documents, set counselling alerts, and compare colleges side by side.',
+                'கல்லூரி கணிப்பு, விண்ணப்ப நிலை, தேவையான ஆவணங்கள், கலந்தாய்வு தேதிகள் மற்றும் கல்லூரி ஒப்பீடு அனைத்தும் ஒரே இடத்தில்.',
+              )}
         </p>
 
         <div className="mt-5 flex flex-wrap gap-2">
-          {JOURNEY_TABS.map((t) => {
+          {JOURNEY_TABS.filter(
+            (t) => !isPre12th || !['compare', 'fees'].includes(t.id),
+          ).map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
+            const tabLabel = isPre12th
+              ? t.id === 'predict'
+                ? tr('School & Diploma guide', 'பள்ளி & டிப்ளமோ வழிகாட்டி')
+                : t.id === 'apptrack'
+                  ? tr('Shortlisted schools', 'தேர்ந்தெடுத்த பள்ளிகள்')
+                  : t.id === 'cdates'
+                    ? tr('Admission calendar', 'சேர்க்கை அட்டவணை')
+                    : tr(t.label, t.ta)
+              : tr(t.label, t.ta);
             return (
               <button
                 key={t.id}
@@ -252,16 +273,116 @@ export default function AdmissionJourneyView({ student, onAskCounsellor }) {
                 }`}
               >
                 <Icon className={`h-3.5 w-3.5 ${active ? 'text-accent-400' : 'text-brand-600'}`} />
-                <span>{tr(t.label, t.ta)}</span>
+                <span>{tabLabel}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* TAB 1: COLLEGE PREDICTOR */}
-      {tab === 'predict' && (
+      {/* TAB 1: COLLEGE PREDICTOR (or 10th/11th Pathway Guide) */}
+      {tab === 'predict' && isPre12th && !showCollegePreview && (
         <div className="space-y-5">
+          <div className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display text-lg font-extrabold text-brand-900">
+                  {student?.educationLevel === '11th'
+                    ? tr('11th → 12th Board & Target Stream Roadmap', '11th → 12th & இலக்கு வழிகாட்டி')
+                    : tr('10th → 11th / Diploma Admission Guide', '10th → 11th / டிப்ளமோ சேர்க்கை வழிகாட்டி')}
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  {student?.educationLevel === '11th'
+                    ? tr(
+                        'Since you completed 11th, focus on your 12th board subjects & entrance prep before TNEA / NEET college counselling.',
+                        '11-ஆம் வகுப்பு முடித்ததால் முதலில் 12-ஆம் வகுப்பு தேர்வுகளில் கவனம் செலுத்துங்கள்.',
+                      )
+                    : tr(
+                        'Since you completed 10th, TNEA / NEET college cutoffs apply after 12th. Here are the top 11th & Diploma pathways right now.',
+                        '10-ஆம் வகுப்பு முடித்ததால் இப்போது 11-ஆம் வகுப்பு பிரிவு அல்லது டிப்ளமோ படிப்பைத் தேர்ந்தெடுக்கலாம்.',
+                      )}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCollegePreview(true)}
+                className="rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2 text-xs font-bold text-brand-800 transition hover:bg-brand-100 cursor-pointer"
+              >
+                {tr('Preview 12th college predictor', '12th கல்லூரி கணிப்பானைப் பார்')}
+              </button>
+            </div>
+
+            {student?.course && (
+              <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-xs font-semibold text-emerald-900">
+                Your selected interested course:{' '}
+                <span className="font-extrabold">{student.course}</span>
+              </div>
+            )}
+
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                {
+                  title: '11th — Bio-Maths (PCMB)',
+                  badge: 'Medical + Engineering',
+                  note: 'Keeps both MBBS/NEET and B.E/TNEA paths open after 12th.',
+                },
+                {
+                  title: '11th — Computer Science + Maths',
+                  badge: 'Engineering & IT',
+                  note: 'Best for B.E CSE/IT, AI, BCA, B.Sc CS, and TNEA.',
+                },
+                {
+                  title: '11th — Commerce with Maths / CA',
+                  badge: 'Business & Finance',
+                  note: 'Leads to B.Com, BBA, CA, CMA, CS, and Banking.',
+                },
+                {
+                  title: '11th — Arts & Humanities',
+                  badge: 'Law & Govt Exams',
+                  note: 'Leads to BA LLB, UPSC/TNPSC, Journalism, and Teaching.',
+                },
+                {
+                  title: '3-Year Polytechnic Diploma',
+                  badge: 'Direct Skill + Lateral UG',
+                  note: 'Join Mechanical, ECE, EEE, or CSE Diploma directly after 10th.',
+                },
+              ].map((path) => (
+                <div
+                  key={path.title}
+                  className="rounded-2xl border border-brand-100 bg-slate-50/60 p-4"
+                >
+                  <span className="inline-block rounded-full bg-brand-100 px-2.5 py-0.5 text-[10px] font-bold text-brand-800">
+                    {path.badge}
+                  </span>
+                  <h4 className="mt-2 font-display text-sm font-extrabold text-brand-900">
+                    {path.title}
+                  </h4>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                    {path.note}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'predict' && (!isPre12th || showCollegePreview) && (
+        <div className="space-y-5">
+          {isPre12th && showCollegePreview && (
+            <div className="flex items-center justify-between rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-xs">
+              <span className="font-semibold text-brand-900">
+                Previewing 12th College Predictor (for future planning after 12th).
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowCollegePreview(false)}
+                className="font-bold text-accent-600 hover:underline cursor-pointer"
+              >
+                Back to 10th / 11th guide
+              </button>
+            </div>
+          )}
           <div className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="font-display text-lg font-extrabold text-brand-900">
@@ -413,7 +534,9 @@ export default function AdmissionJourneyView({ student, onAskCounsellor }) {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {(predMode === 'tnea' ? tneaMatches : medMatches).map((col) => (
+            {(predMode === 'tnea' ? tneaMatches : medMatches)
+              .slice(0, 5)
+              .map((col) => (
               <div
                 key={col.name}
                 className="flex flex-col justify-between rounded-2xl border border-brand-100 bg-white p-5 shadow-sm"
@@ -476,7 +599,9 @@ export default function AdmissionJourneyView({ student, onAskCounsellor }) {
             className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm"
           >
             <h3 className="font-display text-base font-extrabold text-brand-900">
-              {tr('Add to shortlist', 'கல்லூரியைச் சேர்க்கவும்')}
+              {isPre12th
+                ? tr('Add school / Diploma college to shortlist', 'பள்ளி / டிப்ளமோ கல்லூரியைச் சேர்க்கவும்')
+                : tr('Add to shortlist', 'கல்லூரியைச் சேர்க்கவும்')}
             </h3>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <input
@@ -484,7 +609,11 @@ export default function AdmissionJourneyView({ student, onAskCounsellor }) {
                 required
                 value={appForm.college}
                 onChange={(e) => setAppForm((p) => ({ ...p, college: e.target.value }))}
-                placeholder={tr('College name *', 'கல்லூரி பெயர் *')}
+                placeholder={
+                  isPre12th
+                    ? tr('School / Polytechnic name *', 'பள்ளி / பாலிடெக்னிக் பெயர் *')
+                    : tr('College name *', 'கல்லூரி பெயர் *')
+                }
                 className="rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-500"
               />
               <input
@@ -492,7 +621,11 @@ export default function AdmissionJourneyView({ student, onAskCounsellor }) {
                 required
                 value={appForm.course}
                 onChange={(e) => setAppForm((p) => ({ ...p, course: e.target.value }))}
-                placeholder={tr('Course (e.g. B.E CSE) *', 'படிப்பு *')}
+                placeholder={
+                  isPre12th
+                    ? tr('Stream (e.g. 11th Bio-Maths) *', 'பிரிவு (எ.கா. 11th Bio-Maths) *')
+                    : tr('Course (e.g. B.E CSE) *', 'படிப்பு *')
+                }
                 className="rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-500"
               />
               <input

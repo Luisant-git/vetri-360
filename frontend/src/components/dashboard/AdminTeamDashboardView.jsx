@@ -34,7 +34,15 @@ import {
 } from '../../data/adminData';
 import { INITIAL_REVIEWS, MOCK_SETS } from '../../data/campusData';
 import { DUMMY_STUDENT_REGISTER } from '../../data/dummyStudentData';
-import { GROUP_LABELS } from '../../data/forYouData';
+import {
+  EDUCATION_LEVELS,
+  GROUP_LABELS,
+  STAGE_COURSE_OPTIONS,
+  STAGE_FIELD_LABELS,
+  STAGE_GROUP_OPTIONS,
+  getEducationLevelLabel,
+  getGroupOrBranchLabel,
+} from '../../data/forYouData';
 import { EVENTS_DATA, JOBS_DATA, PRO_COURSES } from '../../data/learnJobsData';
 import { useLang } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
@@ -213,6 +221,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
     name: '',
     email: '',
     password: '',
+    educationLevel: '12th',
     group: '',
     course: '',
     community: '',
@@ -225,6 +234,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
         : 'Admin (Direct)',
   });
   const [studentSearch, setStudentSearch] = useState('');
+  const [eduLevelFilter, setEduLevelFilter] = useState('All');
   const [groupFilter, setGroupFilter] = useState('All');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -482,8 +492,12 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
       const itemDate = s.registeredAt || s.dob || '';
       if (fromDate && (!itemDate || itemDate < fromDate)) return false;
       if (toDate && (!itemDate || itemDate > toDate)) return false;
+      if (eduLevelFilter !== 'All' && (s.educationLevel || '12th') !== eduLevelFilter) {
+        return false;
+      }
       if (!q) return true;
-      const groupName = (GROUP_LABELS[s.group] || s.group || '').toLowerCase();
+      const groupName = getGroupOrBranchLabel(s.educationLevel, s.group).toLowerCase();
+      const eduName = getEducationLevelLabel(s.educationLevel).toLowerCase();
       return (
         (s.name || '').toLowerCase().includes(q) ||
         (s.email || '').toLowerCase().includes(q) ||
@@ -491,10 +505,11 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
         (s.community || '').toLowerCase().includes(q) ||
         (s.birthPlace || '').toLowerCase().includes(q) ||
         (s.referredBy || '').toLowerCase().includes(q) ||
+        eduName.includes(q) ||
         groupName.includes(q)
       );
     });
-  }, [students, studentSearch, groupFilter, fromDate, toDate]);
+  }, [students, studentSearch, eduLevelFilter, groupFilter, fromDate, toDate]);
 
   const getAgentReferredStudents = (agent) =>
     students.filter((s) => {
@@ -547,6 +562,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
       name,
       email,
       password,
+      educationLevel: newStudent.educationLevel || '12th',
       group: newStudent.group,
       course: newStudent.course.trim(),
       community: newStudent.community,
@@ -564,6 +580,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
       name: '',
       email: '',
       password: '',
+      educationLevel: '12th',
       group: '',
       course: '',
       community: '',
@@ -1309,7 +1326,8 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                                     {st.phone || '—'}
                                   </td>
                                   <td className="py-3 pr-3 text-slate-700">
-                                    {GROUP_LABELS[st.group] || st.group || '—'}
+                                    {getEducationLevelLabel(st.educationLevel)} ·{' '}
+                                    {getGroupOrBranchLabel(st.educationLevel, st.group)}
                                   </td>
                                   <td className="py-3 pr-3">
                                     <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[10px] font-bold text-brand-800">
@@ -1712,7 +1730,8 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                                     {st.phone || '—'}
                                   </td>
                                   <td className="py-3 pr-3 text-slate-700">
-                                    {GROUP_LABELS[st.group] || st.group || '—'}
+                                    {getEducationLevelLabel(st.educationLevel)} ·{' '}
+                                    {getGroupOrBranchLabel(st.educationLevel, st.group)}
                                   </td>
                                   <td className="py-3 pr-3">
                                     <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[10px] font-bold text-brand-800">
@@ -1784,7 +1803,8 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                               {st.email || '—'} · {st.phone || '—'}
                             </div>
                             <div className="mt-0.5 text-[11px] text-slate-500">
-                              {GROUP_LABELS[st.group] || st.group || 'Group not set'} · Registered{' '}
+                              {getEducationLevelLabel(st.educationLevel)} ·{' '}
+                              {getGroupOrBranchLabel(st.educationLevel, st.group)} · Registered{' '}
                               {st.createdAt || '—'}
                             </div>
                           </div>
@@ -1967,7 +1987,21 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                   </div>
 
                   <select
-                    aria-label="Filter by 12th group"
+                    aria-label="Filter by completed education level"
+                    value={eduLevelFilter}
+                    onChange={(e) => setEduLevelFilter(e.target.value)}
+                    className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 outline-none transition focus:border-brand-500 focus:bg-white sm:w-44"
+                  >
+                    <option value="All">All education levels</option>
+                    {EDUCATION_LEVELS.map((lvl) => (
+                      <option key={lvl.value} value={lvl.value}>
+                        {lvl.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    aria-label="Filter by group or stream"
                     value={groupFilter}
                     onChange={(e) => setGroupFilter(e.target.value)}
                     className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 outline-none transition focus:border-brand-500 focus:bg-white sm:w-52"
@@ -2002,11 +2036,12 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     />
                   </div>
 
-                  {(studentSearch || groupFilter !== 'All' || fromDate || toDate) && (
+                  {(studentSearch || eduLevelFilter !== 'All' || groupFilter !== 'All' || fromDate || toDate) && (
                     <button
                       type="button"
                       onClick={() => {
                         setStudentSearch('');
+                        setEduLevelFilter('All');
                         setGroupFilter('All');
                         setFromDate('');
                         setToDate('');
@@ -2030,7 +2065,8 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                           <th className="py-2.5 pr-3">#</th>
                           <th className="py-2.5 pr-3">Student Name</th>
                           <th className="py-2.5 pr-3">Email</th>
-                          <th className="py-2.5 pr-3">12th Group</th>
+                          <th className="py-2.5 pr-3">Education Level</th>
+                          <th className="py-2.5 pr-3">Group / Stream</th>
                           <th className="py-2.5 pr-3">Interested Course</th>
                           <th className="py-2.5 pr-3">Community</th>
                           <th className="py-2.5 pr-3">Place</th>
@@ -2054,8 +2090,13 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                               {s.email || '—'}
                             </td>
                             <td className="py-3 pr-3">
+                              <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+                                {getEducationLevelLabel(s.educationLevel)}
+                              </span>
+                            </td>
+                            <td className="py-3 pr-3">
                               <span className="inline-block rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold text-brand-800">
-                                {GROUP_LABELS[s.group] || s.group || '—'}
+                                {getGroupOrBranchLabel(s.educationLevel, s.group)}
                               </span>
                             </td>
                             <td className="py-3 pr-3 font-semibold text-accent-700">
@@ -2126,12 +2167,22 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     <dl className="mt-5 divide-y divide-slate-100 text-xs">
                       {[
                         [
-                          '12th group',
-                          GROUP_LABELS[modalStudent.group] ||
-                          modalStudent.group ||
-                          '—',
+                          'Completed education level',
+                          getEducationLevelLabel(modalStudent.educationLevel),
                         ],
-                        ['Interested course', modalStudent.course || '—'],
+                        [
+                          STAGE_FIELD_LABELS[modalStudent.educationLevel]?.groupLabel ||
+                            'Group / branch',
+                          getGroupOrBranchLabel(
+                            modalStudent.educationLevel,
+                            modalStudent.group,
+                          ),
+                        ],
+                        [
+                          STAGE_FIELD_LABELS[modalStudent.educationLevel]?.courseLabel ||
+                            'Interested course',
+                          modalStudent.course || '—',
+                        ],
                         ['Community', modalStudent.community || '—'],
                         ['Gender', modalStudent.gender || '—'],
                         ['Date of birth', modalStudent.dob || '—'],
@@ -3706,18 +3757,22 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                 </label>
 
                 <label className="block font-semibold text-slate-700">
-                  12th Group
+                  Completed education level *
                   <select
-                    value={newStudent.group}
+                    value={newStudent.educationLevel}
                     onChange={(e) =>
-                      setNewStudent((p) => ({ ...p, group: e.target.value }))
+                      setNewStudent((p) => ({
+                        ...p,
+                        educationLevel: e.target.value,
+                        group: '',
+                        course: '',
+                      }))
                     }
                     className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
                   >
-                    <option value="">Select group</option>
-                    {Object.entries(GROUP_LABELS).map(([k, label]) => (
-                      <option key={k} value={k}>
-                        {label}
+                    {EDUCATION_LEVELS.map((lvl) => (
+                      <option key={lvl.value} value={lvl.value}>
+                        {lvl.label}
                       </option>
                     ))}
                   </select>
@@ -3726,18 +3781,49 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block font-semibold text-slate-700">
-                  Interested course
-                  <input
-                    type="text"
+                  {STAGE_FIELD_LABELS[newStudent.educationLevel]?.groupLabel ||
+                    'Group / branch'}
+                  <select
+                    value={newStudent.group}
+                    onChange={(e) =>
+                      setNewStudent((p) => ({ ...p, group: e.target.value }))
+                    }
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
+                  >
+                    <option value="">Select group / stream</option>
+                    {(STAGE_GROUP_OPTIONS[newStudent.educationLevel] || []).map(
+                      ([k, label]) => (
+                        <option key={k} value={k}>
+                          {label}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </label>
+
+                <label className="block font-semibold text-slate-700">
+                  {STAGE_FIELD_LABELS[newStudent.educationLevel]?.courseLabel ||
+                    'Interested course / college'}
+                  <select
                     value={newStudent.course}
                     onChange={(e) =>
                       setNewStudent((p) => ({ ...p, course: e.target.value }))
                     }
-                    placeholder="e.g. B.E. CSE / MBBS"
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
-                  />
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
+                  >
+                    <option value="">Select interested option</option>
+                    {(STAGE_COURSE_OPTIONS[newStudent.educationLevel] || []).map(
+                      (c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ),
+                    )}
+                  </select>
                 </label>
+              </div>
 
+              <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block font-semibold text-slate-700">
                   Under Admin / Mentor
                   <select
@@ -3760,6 +3846,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     ))}
                   </select>
                 </label>
+                <div />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">

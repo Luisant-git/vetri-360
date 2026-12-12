@@ -9,6 +9,167 @@ export const GROUP_LABELS = {
   ten: 'Finished 10th only',
 };
 
+export const EDUCATION_LEVELS = [
+  { value: '10th', label: 'Completed 10th' },
+  { value: '11th', label: 'Completed 11th' },
+  { value: '12th', label: 'Completed 12th' },
+  { value: 'Diploma', label: 'Completed Diploma' },
+  { value: 'UG', label: 'Completed / Studying UG' },
+  { value: 'PG', label: 'Completed / Studying PG' },
+];
+
+export const STAGE_GROUP_OPTIONS = {
+  '10th': [
+    ['bm', '11th / integrated – Biology + Maths (PCMB)'],
+    ['cs', '11th / integrated – Computer Science + Maths'],
+    ['ps', '11th / integrated – Pure Science (PCB)'],
+    ['com', '11th / integrated – Commerce'],
+    ['arts', '11th / integrated – Arts / Humanities'],
+    ['voc', '11th / integrated – Vocational / Diploma'],
+  ],
+  '11th': [
+    ['bm', '12th – Biology + Maths (PCMB)'],
+    ['cs', '12th – Computer Science + Maths'],
+    ['ps', '12th – Pure Science (PCB)'],
+    ['com', '12th – Commerce with Maths'],
+    ['comnm', '12th – Commerce without Maths'],
+    ['arts', '12th – Arts / Humanities'],
+    ['voc', '12th – Vocational'],
+  ],
+  '12th': [
+    ['bm', 'Biology – Maths (PCMB)'],
+    ['cs', 'Computer Science – Maths'],
+    ['ps', 'Pure Science (PCB, no Maths)'],
+    ['com', 'Commerce with Maths / Business Maths'],
+    ['comnm', 'Commerce without Maths'],
+    ['arts', 'Arts / Humanities'],
+    ['voc', 'Vocational'],
+  ],
+  Diploma: [
+    ['civil', 'Civil Engineering'],
+    ['mechanical', 'Mechanical Engineering'],
+    ['eee', 'Electrical & Electronics Engineering'],
+    ['ece', 'Electronics & Communication Engineering'],
+    ['cse', 'Computer Engineering / IT'],
+    ['mechatronics', 'Mechatronics'],
+    ['nursing', 'Nursing'],
+    ['pharmacy', 'Pharmacy'],
+  ],
+  UG: [
+    ['engineering', 'Engineering / Technology'],
+    ['medical', 'Medical / Allied Health'],
+    ['science', 'Science'],
+    ['commerce', 'Commerce / Management'],
+    ['arts', 'Arts / Humanities'],
+    ['law', 'Law'],
+  ],
+  PG: [
+    ['mtech', 'M.E / M.Tech'],
+    ['msc', 'M.Sc'],
+    ['mba', 'MBA / Management'],
+    ['mca', 'MCA'],
+    ['ma', 'MA / Humanities'],
+    ['llm', 'LLM / Law'],
+  ],
+};
+
+export const STAGE_FIELD_LABELS = {
+  '10th': {
+    groupLabel: 'Interested 11th / Diploma stream',
+    courseLabel: 'Interested 11th school / Diploma course',
+  },
+  '11th': {
+    groupLabel: 'Current 11th group',
+    courseLabel: 'Interested target college / degree',
+  },
+  '12th': {
+    groupLabel: '12th group',
+    courseLabel: 'Interested college / degree course',
+  },
+  Diploma: {
+    groupLabel: 'Diploma branch',
+    courseLabel: 'Interested UG (Lateral Entry) course / college',
+  },
+  UG: {
+    groupLabel: 'UG group / stream',
+    courseLabel: 'Interested PG course / college',
+  },
+  PG: {
+    groupLabel: 'PG stream / degree',
+    courseLabel: 'Interested career / research path',
+  },
+};
+
+export const STAGE_COURSE_OPTIONS = {
+  '10th': [
+    '11th — Bio-Maths (PCMB) School',
+    '11th — Computer Science + Maths School',
+    '11th — Pure Science (PCB) School',
+    '11th — Commerce School',
+    '11th — Arts / Humanities School',
+    'Diploma / Polytechnic / ITI College',
+  ],
+  '11th': [
+    'B.E / B.Tech (Engineering College)',
+    'MBBS / BDS (Medical College)',
+    'BSMS / BAMS / BHMS (AYUSH)',
+    'B.Sc Nursing / Allied Health / B.Pharm',
+    'B.Sc Computer Science / BCA / Data Science',
+    'B.Com / BBA / CA / CMA',
+    'BA LLB (Law College)',
+    'Arts / Science / Teaching College',
+  ],
+  '12th': [
+    'B.E / B.Tech (Engineering)',
+    'MBBS / BDS (Medical)',
+    'BSMS / BAMS / BHMS (AYUSH)',
+    'B.Sc Nursing / Allied Health / B.Pharm',
+    'B.Sc Agriculture / Horticulture / Veterinary',
+    'B.Sc Computer Science / BCA / Data Science',
+    'B.Com / BBA / CA / CMA',
+    'BA LLB (Law)',
+    'B.Arch / B.Des / Visual Communication',
+    'Arts / Science / Teaching',
+    'Diploma / Polytechnic / ITI',
+    'Other / Not decided yet',
+  ],
+  Diploma: [
+    'B.E / B.Tech (Lateral Entry — 2nd Year)',
+    'B.Sc Computer Science / IT',
+    'B.Sc Nursing / Allied Health',
+    'B.Pharm (Lateral Entry)',
+    'AMIE / Core Job / Apprenticeship',
+  ],
+  UG: [
+    'M.E / M.Tech (Engineering PG)',
+    'MBA / PGDM (Management)',
+    'MCA (Computer Applications)',
+    'M.Sc (Science / CS / Data Science)',
+    'M.Com / CA / CMA',
+    'MD / MS / MDS (Medical PG)',
+    'LLM (Law PG)',
+    'UPSC / TNPSC / Govt Exams',
+  ],
+  PG: [
+    'Ph.D / Research Fellowship',
+    'Campus Placement / Core Job',
+    'Govt Exams (UPSC / TNPSC / NET)',
+    'Entrepreneurship / Startup',
+  ],
+};
+
+export function getEducationLevelLabel(level) {
+  return EDUCATION_LEVELS.find((l) => l.value === level)?.label || level || '—';
+}
+
+export function getGroupOrBranchLabel(level, group) {
+  if (!group) return '—';
+  const stageList = STAGE_GROUP_OPTIONS[level];
+  const found = stageList?.find(([val]) => val === group);
+  if (found) return found[1];
+  return GROUP_LABELS[group] || group;
+}
+
 export const COURSES = [
   'B.E / B.Tech (Engineering)',
   'MBBS / BDS (Medical)',

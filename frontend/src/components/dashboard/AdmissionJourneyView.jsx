@@ -13,11 +13,11 @@ import {
 } from 'lucide-react';
 import {
   COMPARE_COLLEGES,
-  COUNSELLING_WINDOWS,
   DOCUMENT_LISTS,
   SAMPLE_MEDICAL_COLLEGES,
   SAMPLE_TNEA_COLLEGES,
 } from '../../data/journeyData';
+import { loadCatalog } from '../../utils/adminCatalog';
 import { COMMUNITIES, GROUP_LABELS } from '../../data/forYouData';
 import { useLang } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
@@ -51,6 +51,30 @@ function saveLS(key, val) {
   } catch {
     // ignore storage errors
   }
+}
+
+function renderAgencyWithLinks(text) {
+  const str = String(text || '');
+  const urlRegex = /(https?:\/\/[^\s)]+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:gov\.in|ac\.in|co\.in|org|net|in|com|edu)(?:\/[^\s)]*)?)/gi;
+  const parts = str.split(urlRegex);
+  if (parts.length === 1) return str;
+  return parts.map((part, idx) => {
+    if (!part) return null;
+    const isMatch = /^(https?:\/\/[^\s)]+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:gov\.in|ac\.in|co\.in|org|net|in|com|edu)(?:\/[^\s)]*)?)$/i.test(part);
+    if (!isMatch) return <span key={idx}>{part}</span>;
+    const href = /^https?:\/\//i.test(part) ? part : `https://${part}`;
+    return (
+      <a
+        key={idx}
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-brand-700 underline decoration-brand-300 underline-offset-2 hover:text-accent-600"
+      >
+        {part}
+      </a>
+    );
+  });
 }
 
 export default function AdmissionJourneyView({ student, onAskCounsellor }) {
@@ -215,6 +239,7 @@ export default function AdmissionJourneyView({ student, onAskCounsellor }) {
     return { ...c, required: req, chance: getChance(Number(neetScore || 0), req, 15, -25) };
   });
 
+  const counsellingWindows = loadCatalog('counselling_dates');
   const currentDocs = DOCUMENT_LISTS[docType] || [];
   const docsReadyCount = currentDocs.filter(
     (d) => docStatus[d.name] === 'have' || docStatus[d.name] === 'up',
@@ -842,12 +867,12 @@ export default function AdmissionJourneyView({ student, onAskCounsellor }) {
               {tr('Usual counselling windows', 'வழக்கமான கலந்தாய்வு காலங்கள்')}
             </h3>
             <div className="mt-3 divide-y divide-slate-100">
-              {COUNSELLING_WINDOWS.map((w) => (
+              {counsellingWindows.map((w) => (
                 <div key={w.event} className="flex items-center justify-between gap-3 py-3">
                   <div>
                     <div className="text-sm font-bold text-slate-900">{w.event}</div>
                     <div className="text-xs text-slate-500">
-                      {w.agency} · {w.window}
+                      {renderAgencyWithLinks(w.agency)} · {w.window}
                     </div>
                   </div>
                   <button

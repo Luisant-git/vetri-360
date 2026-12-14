@@ -6,10 +6,12 @@ import {
   Search,
   Share2,
   ShieldCheck,
+  SquarePen,
   X,
 } from 'lucide-react';
 import feesData from '../../data/collegeFeesData.json';
 import { useLang } from '../../context/LanguageContext';
+import { loadCatalog } from '../../utils/adminCatalog';
 
 function rowMatchesStudent(rowText, student) {
   if (!student?.course) return false;
@@ -24,9 +26,10 @@ function rowMatchesStudent(rowText, student) {
 
 export default function CollegeFeesView({
   student,
-  apps,
+  apps = [],
   onShortlist,
   onAskCounsellor,
+  onEditCollege,
 }) {
   const { tr } = useLang();
   const [region, setRegion] = useState('tn');
@@ -36,7 +39,93 @@ export default function CollegeFeesView({
   const [selectedCollege, setSelectedCollege] = useState(null);
 
   const dists = feesData.dists || [];
-  const colleges = region === 'tn' ? feesData.tn : feesData.blr;
+  const colleges = useMemo(() => {
+    const list = loadCatalog('college_fees');
+    return list
+      .filter((c) => (c.region || 'tn') === region)
+      .map((c) => {
+        const dIdx = dists.findIndex(
+          (dn) => dn.toLowerCase() === (c.district || '').trim().toLowerCase(),
+        );
+        const sectionBlocks =
+          Array.isArray(c.sections) && c.sections.length > 0
+            ? c.sections.flatMap((sec) => {
+                const cols =
+                  Array.isArray(sec.columns) && sec.columns.length > 0
+                    ? sec.columns
+                    : ['PROGRAMME', 'Sem 1', 'Sem 2'];
+                const rows =
+                  Array.isArray(sec.tableRows) && sec.tableRows.length > 0
+                    ? sec.tableRows
+                    : [['—', ...cols.slice(1).map(() => '—')]];
+                return [
+                  ['h', sec.title || 'COURSE FEE STRUCTURE'],
+                  ['t', [cols, ...rows]],
+                ];
+              })
+            : [
+                ['h', c.category || 'COURSE FEE STRUCTURE'],
+                [
+                  't',
+                  [
+                    Array.isArray(c.columns) && c.columns.length > 0
+                      ? c.columns
+                      : ['PROGRAMME', 'FEE'],
+                    ...(Array.isArray(c.tableRows) && c.tableRows.length > 0
+                      ? c.tableRows
+                      : Array.isArray(c.rows) && c.rows.length > 0
+                        ? c.rows.map((r) => [r.programme, r.fee])
+                        : [[c.programme || 'General Programme', c.fee || 'Contact institution']]),
+                  ],
+                ],
+              ];
+        return {
+          n: c.name,
+          d: dIdx,
+          b: [
+            ...(c.district ? [['p', `${c.district}${c.notes ? ` · ${c.notes}` : ''}`]] : []),
+            ...sectionBlocks,
+          ],
+        };
+      });
+  }, [dists, region]);
+
+  const buildEditPayload = (c) => {
+    const distName = typeof c.d === 'number' && c.d >= 0 ? dists[c.d] : '';
+    const extractedRows = [];
+    (c.b || []).forEach(([type, content]) => {
+      if (type === 't' && Array.isArray(content) && content.length > 1) {
+        const headers = content[0] || [];
+        const progIdx = headers.findIndex((h) => /prog|course/i.test(String(h)));
+        const nameCol = progIdx >= 0 ? progIdx : 0;
+        content.slice(1).forEach((row) => {
+          const prog = String(row[nameCol] || '').trim();
+          const feeCols = row
+            .filter((_, i) => i !== nameCol && i !== 0)
+            .map((v, idx2) => {
+              const hdr = headers[idx2 + (nameCol === 0 ? 1 : 0)];
+              return hdr && row.length > 2 ? `${hdr}: ${v}` : String(v);
+            })
+            .filter(Boolean);
+          const feeText = feeCols.join(' | ') || String(row[row.length - 1] || '');
+          if (prog) {
+            extractedRows.push({ programme: prog, fee: feeText });
+          }
+        });
+      }
+    });
+    return {
+      name: c.n,
+      region,
+      district: distName,
+      category: 'COURSE FEE STRUCTURE',
+      notes: '',
+      rows:
+        extractedRows.length > 0
+          ? extractedRows.slice(0, 12)
+          : [{ programme: '', fee: '' }],
+    };
+  };
 
   const availableDistricts = useMemo(() => {
     const ids = [
@@ -110,8 +199,8 @@ export default function CollegeFeesView({
     });
     const waText = encodeURIComponent(
       `${selectedCollege.n} (${distName || (region === 'tn' ? 'Tamil Nadu' : 'Bengaluru')}) — 2026-27 Fee Structure via Vetri360:\n` +
-        (previewRows.length ? previewRows.map((x) => `• ${x}`).join('\n') : '') +
-        `\n\nCheck full details on Vetri360.`,
+      (previewRows.length ? previewRows.map((x) => `• ${x}`).join('\n') : '') +
+      `\n\nCheck full details on Vetri360.`,
     );
 
     return (
@@ -138,6 +227,16 @@ export default function CollegeFeesView({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {onEditCollege && (
+                <button
+                  type="button"
+                  onClick={() => onEditCollege(buildEditPayload(selectedCollege))}
+                  className="inline-flex items-center gap-1 rounded-xl border border-blue-400 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-100 cursor-pointer"
+                >
+                  <SquarePen className="h-3.5 w-3.5" />
+                  <span>Edit fees</span>
+                </button>
+              )}
               {isShortlisted ? (
                 <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700">
                   <CheckCircle2 className="h-3.5 w-3.5" />{' '}
@@ -237,9 +336,8 @@ export default function CollegeFeesView({
                             {head.map((cell, ci) => (
                               <th
                                 key={ci}
-                                className={`px-3.5 py-2.5 font-bold ${
-                                  ci > 0 ? 'text-right' : ''
-                                }`}
+                                className={`px-3.5 py-2.5 font-bold ${ci > 0 ? 'text-right' : ''
+                                  }`}
                               >
                                 {cell}
                               </th>
@@ -270,11 +368,10 @@ export default function CollegeFeesView({
                               {row.map((cell, ci) => (
                                 <td
                                   key={ci}
-                                  className={`px-3.5 py-2.5 ${
-                                    ci === 0 || (ci === 1 && /^\d+\.?$/.test(row[0]))
-                                      ? 'font-semibold text-slate-900'
-                                      : 'text-right tabular-nums text-slate-700'
-                                  }`}
+                                  className={`px-3.5 py-2.5 ${ci === 0 || (ci === 1 && /^\d+\.?$/.test(row[0]))
+                                    ? 'font-semibold text-slate-900'
+                                    : 'text-right tabular-nums text-slate-700'
+                                    }`}
                                 >
                                   {cell}
                                 </td>
@@ -336,11 +433,10 @@ export default function CollegeFeesView({
                   setQuery('');
                   setSelectedCollege(null);
                 }}
-                className={`rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                  region === r.id
-                    ? 'bg-brand-900 text-white'
-                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-brand-50'
-                }`}
+                className={`rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${region === r.id
+                  ? 'bg-brand-900 text-white'
+                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-brand-50'
+                  }`}
               >
                 {r.label}
               </button>
@@ -356,11 +452,10 @@ export default function CollegeFeesView({
                 key={m.id}
                 type="button"
                 onClick={() => setMode(m.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                  mode === m.id
-                    ? 'bg-white text-brand-900 shadow-xs'
-                    : 'text-slate-600 hover:text-brand-900'
-                }`}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${mode === m.id
+                  ? 'bg-white text-brand-900 shadow-xs'
+                  : 'text-slate-600 hover:text-brand-900'
+                  }`}
               >
                 {m.label}
               </button>
@@ -491,9 +586,8 @@ export default function CollegeFeesView({
                                 {row.map((cell, ci) => (
                                   <td
                                     key={ci}
-                                    className={`px-3 py-2 ${
-                                      ci === 0 ? 'font-semibold text-slate-900' : 'text-right tabular-nums text-slate-700'
-                                    }`}
+                                    className={`px-3 py-2 ${ci === 0 ? 'font-semibold text-slate-900' : 'text-right tabular-nums text-slate-700'
+                                      }`}
                                   >
                                     {cell}
                                   </td>
@@ -528,13 +622,15 @@ export default function CollegeFeesView({
               typeof c.d === 'number' && c.d >= 0 ? dists[c.d] : '';
             const tableCount = c.b.filter((x) => x[0] === 't').length;
             return (
-              <button
+              <div
                 key={c.n}
-                type="button"
-                onClick={() => setSelectedCollege(c)}
-                className="flex w-full items-center justify-between gap-3 rounded-2xl border border-brand-100 bg-white p-4 text-left shadow-xs transition hover:border-brand-300 hover:shadow-md cursor-pointer"
+                className="flex w-full items-center justify-between gap-3 rounded-2xl border border-brand-100 bg-white p-4 shadow-xs transition hover:border-brand-300 hover:shadow-md"
               >
-                <div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCollege(c)}
+                  className="min-w-0 flex-1 text-left cursor-pointer"
+                >
                   <div className="font-display text-sm font-extrabold text-brand-900">
                     {c.n}
                   </div>
@@ -542,11 +638,28 @@ export default function CollegeFeesView({
                     {distName ? `${distName} · ` : 'Bengaluru · '}
                     {tableCount} fee {tableCount === 1 ? 'table' : 'tables'}
                   </div>
+                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  {onEditCollege && (
+                    <button
+                      type="button"
+                      onClick={() => onEditCollege(buildEditPayload(c))}
+                      title="Edit college fees"
+                      aria-label="Edit college fees"
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-blue-400 bg-blue-50 text-blue-600 transition hover:bg-blue-100 cursor-pointer"
+                    >
+                      <SquarePen className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCollege(c)}
+                    className="rounded-lg bg-brand-50 px-3 py-1 text-xs font-bold text-brand-800 hover:bg-brand-100 cursor-pointer"
+                  >
+                    View →
+                  </button>
                 </div>
-                <span className="shrink-0 rounded-lg bg-brand-50 px-3 py-1 text-xs font-bold text-brand-800">
-                  View →
-                </span>
-              </button>
+              </div>
             );
           })}
         </div>

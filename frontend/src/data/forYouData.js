@@ -498,15 +498,32 @@ export const SCHOLARSHIPS_DATA = [
   },
 ];
 
+function readCatalogOverride(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return fallback;
+}
+
 export function getForYouData(student) {
   const group = student?.group || 'cs';
   const community = student?.community || '';
   const gender = student?.gender || '';
 
-  const courses = COURSES_DATA.filter((c) => c.groups.includes(group));
+  const allCourses = readCatalogOverride('vetri360_catalog_foryou_courses', COURSES_DATA);
+  const allExams = readCatalogOverride('vetri360_catalog_exams', EXAMS_DATA);
+  const allScholarships = readCatalogOverride('vetri360_catalog_scholarships', SCHOLARSHIPS_DATA);
+
+  const courses = allCourses.filter((c) => !c.groups?.length || c.groups.includes(group));
   const streams = [...new Set(courses.map((c) => c.stream))];
-  const exams = EXAMS_DATA.filter((e) => e.groups.includes(group));
-  const scholarships = SCHOLARSHIPS_DATA.filter((s) => {
+  const exams = allExams.filter((e) => !e.groups?.length || e.groups.includes(group));
+  const scholarships = allScholarships.filter((s) => {
     if (s.gender && gender && s.gender !== gender) return false;
     if (s.communities && community && !s.communities.includes(community)) return false;
     return true;

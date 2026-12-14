@@ -52,6 +52,7 @@ import {
   getActiveStudentIdentity,
   loadActivityLog,
 } from '../../utils/studentActivityLog';
+import { loadCatalog } from '../../utils/adminCatalog';
 import AdminMasterCatalogView, { MASTER_TABS } from './AdminMasterCatalogView';
 
 const ADMIN_HUBS = [
@@ -2657,10 +2658,10 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                                           onClick={() => {
                                             const sourceList =
                                               cfg.id === 'procourses'
-                                                ? PRO_COURSES
+                                                ? loadCatalog('courses')
                                                 : cfg.id === 'events'
-                                                  ? EVENTS_DATA
-                                                  : JOBS_DATA;
+                                                  ? loadCatalog('events')
+                                                  : loadCatalog('jobs');
                                             const matched = sourceList.find(
                                               (entry) => entry.title === item.title,
                                             );

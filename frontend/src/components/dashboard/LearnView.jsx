@@ -235,7 +235,7 @@ export default function LearnView() {
               }`}
             >
               <Code2 className="h-3.5 w-3.5 text-accent-400" />
-              <span>{tr('Pro skill courses', 'திறன் படிப்புகள்')} ({PRO_COURSES.length})</span>
+              <span>{tr('Pro skill courses', 'திறன் படிப்புகள்')} ({proCourses.length})</span>
             </button>
             <button
               type="button"
@@ -247,7 +247,7 @@ export default function LearnView() {
               }`}
             >
               <Calendar className="h-3.5 w-3.5 text-accent-400" />
-              <span>{tr('Events & internships', 'நிகழ்வுகள் & இன்டர்ன்ஷிப்')} ({EVENTS_DATA.length})</span>
+              <span>{tr('Events & internships', 'நிகழ்வுகள் & இன்டர்ன்ஷிப்')} ({eventsData.length})</span>
             </button>
           </div>
 

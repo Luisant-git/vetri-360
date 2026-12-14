@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, Award, Code2, Calendar, CheckCircle2, Eye, Search, X } from 'lucide-react';
-import { EVENTS_DATA, PRO_COURSES } from '../../data/learnJobsData';
+import { loadCatalog } from '../../utils/adminCatalog';
 import { useLang } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
 import {
@@ -56,11 +56,13 @@ export default function LearnView() {
     showToast(`Registered for ${title}`);
   };
 
+  const proCourses = loadCatalog('courses');
+  const eventsData = loadCatalog('events');
   const q = query.trim().toLowerCase();
-  const filteredCourses = PRO_COURSES.filter(
+  const filteredCourses = proCourses.filter(
     (c) => !q || `${c.title} ${c.details}`.toLowerCase().includes(q),
   );
-  const filteredEvents = EVENTS_DATA.filter(
+  const filteredEvents = eventsData.filter(
     (e) => !q || `${e.title} ${e.details}`.toLowerCase().includes(q),
   );
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, Briefcase, CheckCircle2, Search, X } from 'lucide-react';
-import { JOBS_DATA } from '../../data/learnJobsData';
+import { loadCatalog } from '../../utils/adminCatalog';
 import { useLang } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
 import {
@@ -117,6 +117,8 @@ export default function JobsView({ onBookMockInterview }) {
     setApplyJob(null);
   };
 
+  const jobsCatalog = loadCatalog('jobs');
+
   const toggleSaveJob = (jobOrTitle) => {
     const title = typeof jobOrTitle === 'string' ? jobOrTitle : jobOrTitle.title;
     const isRemoving = savedJobs.includes(title);
@@ -124,7 +126,7 @@ export default function JobsView({ onBookMockInterview }) {
       const jobObj =
         typeof jobOrTitle === 'object'
           ? jobOrTitle
-          : JOBS_DATA.find((j) => j.title === title) || { title };
+          : jobsCatalog.find((j) => j.title === title) || { title };
       openApplyModal(jobObj);
       return;
     }
@@ -144,7 +146,7 @@ export default function JobsView({ onBookMockInterview }) {
   };
 
   const q = query.trim().toLowerCase();
-  const filteredJobs = JOBS_DATA.filter(
+  const filteredJobs = jobsCatalog.filter(
     (j) =>
       (typeFilter === 'All' || j.type === typeFilter) &&
       (!q || `${j.title} ${j.meta} ${j.type}`.toLowerCase().includes(q)),

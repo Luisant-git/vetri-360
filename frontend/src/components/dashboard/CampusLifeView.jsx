@@ -8,11 +8,10 @@ import {
   Trophy,
 } from 'lucide-react';
 import {
-  HOSTELS_DATA,
   INITIAL_REVIEWS,
-  MOCK_SETS,
   REVIEW_LABELS,
 } from '../../data/campusData';
+import { loadCatalog } from '../../utils/adminCatalog';
 import { GROUP_LABELS } from '../../data/forYouData';
 import { useLang } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
@@ -75,12 +74,14 @@ export default function CampusLifeView({ student }) {
     loadLS('vetri360_hostel_visits', []),
   );
 
+  const hostelsCatalog = loadCatalog('hostels');
+  const mockSetsCatalog = loadCatalog('mocks');
   const studentGroup = student?.group || '';
   const groupLabel = GROUP_LABELS[studentGroup] || '';
   const groupMockSets = studentGroup
-    ? MOCK_SETS.filter((m) => m.groups?.includes(studentGroup))
-    : MOCK_SETS;
-  const visibleMockSets = groupMockSets.length > 0 ? groupMockSets : MOCK_SETS;
+    ? mockSetsCatalog.filter((m) => m.groups?.includes(studentGroup))
+    : mockSetsCatalog;
+  const visibleMockSets = groupMockSets.length > 0 ? groupMockSets : mockSetsCatalog;
 
   useEffect(() => {
     setMockIdx(0);
@@ -160,7 +161,7 @@ export default function CampusLifeView({ student }) {
     showToast(`Visit requested for ${hostelName}`);
   };
 
-  const filteredHostels = HOSTELS_DATA.filter(
+  const filteredHostels = hostelsCatalog.filter(
     (h) =>
       (hostelType === 'All' || h.type === hostelType) &&
       (hostelLoc === 'All' || h.loc === hostelLoc),

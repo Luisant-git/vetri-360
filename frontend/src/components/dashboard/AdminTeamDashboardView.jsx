@@ -9,10 +9,12 @@ import {
   Building2,
   Calendar,
   CheckCircle2,
+  ChevronDown,
   Code2,
   Copy,
   Download,
   Eye,
+  FolderKanban,
   GraduationCap,
   LayoutDashboard,
   LogOut,
@@ -50,6 +52,7 @@ import {
   getActiveStudentIdentity,
   loadActivityLog,
 } from '../../utils/studentActivityLog';
+import AdminMasterCatalogView, { MASTER_TABS } from './AdminMasterCatalogView';
 
 const ADMIN_HUBS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -208,8 +211,10 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
   const navigate = useNavigate();
   const { hub: urlHub } = useParams();
   const isAdmin = user?.role === 'admin';
-  const validAdminHubs = new Set(ADMIN_HUBS.map((h) => h.id));
+  const validAdminHubs = new Set([...ADMIN_HUBS.map((h) => h.id), 'master']);
   const activeHub = urlHub && validAdminHubs.has(urlHub) ? urlHub : 'overview';
+  const [masterOpen, setMasterOpen] = useState(activeHub === 'master');
+  const [masterTab, setMasterTab] = useState('courses');
   const setActiveHub = (nextHub) => {
     navigate(nextHub === 'overview' ? '/dashboard' : `/dashboard/${nextHub}`);
   };
@@ -887,21 +892,85 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
               const Icon = hub.icon;
               const active = activeHub === hub.id;
               return (
-                <button
-                  key={hub.id}
-                  type="button"
-                  onClick={() => selectHub(hub.id)}
-                  className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition cursor-pointer lg:w-full ${active
-                    ? 'bg-brand-900 text-white shadow-sm'
-                    : 'text-slate-700 hover:bg-brand-50 hover:text-brand-900'
-                    }`}
-                >
-                  <Icon
-                    className={`h-4 w-4 shrink-0 ${active ? 'text-accent-400' : 'text-brand-600'
+                <div key={hub.id} className="contents lg:block">
+                  <button
+                    type="button"
+                    onClick={() => selectHub(hub.id)}
+                    className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition cursor-pointer lg:w-full ${active
+                      ? 'bg-brand-900 text-white shadow-sm'
+                      : 'text-slate-700 hover:bg-brand-50 hover:text-brand-900'
                       }`}
-                  />
-                  <span>{t(hub.label)}</span>
-                </button>
+                  >
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${active ? 'text-accent-400' : 'text-brand-600'
+                        }`}
+                    />
+                    <span>{t(hub.label)}</span>
+                  </button>
+
+                  {hub.id === 'students' && isAdmin && (
+                    <div className="shrink-0 lg:w-full">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMasterOpen((p) => !p);
+                          selectHub('master');
+                        }}
+                        className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition cursor-pointer ${
+                          activeHub === 'master'
+                            ? 'bg-brand-900 text-white shadow-sm'
+                            : 'text-slate-700 hover:bg-brand-50 hover:text-brand-900'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <FolderKanban
+                            className={`h-4 w-4 shrink-0 ${
+                              activeHub === 'master' ? 'text-accent-400' : 'text-brand-600'
+                            }`}
+                          />
+                          <span>Master</span>
+                        </span>
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 transition-transform ${
+                            masterOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {masterOpen && (
+                        <div className="mt-1 hidden space-y-0.5 border-l-2 border-brand-100 pl-3 ml-3 lg:block">
+                          {MASTER_TABS.map((mt) => {
+                            const SubIcon = mt.icon;
+                            const subActive =
+                              activeHub === 'master' && masterTab === mt.id;
+                            return (
+                              <button
+                                key={mt.id}
+                                type="button"
+                                onClick={() => {
+                                  setMasterTab(mt.id);
+                                  selectHub('master');
+                                }}
+                                className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition cursor-pointer ${
+                                  subActive
+                                    ? 'bg-brand-50 text-brand-900'
+                                    : 'text-slate-600 hover:bg-slate-50 hover:text-brand-900'
+                                }`}
+                              >
+                                <SubIcon
+                                  className={`h-3.5 w-3.5 shrink-0 ${
+                                    subActive ? 'text-accent-500' : 'text-slate-400'
+                                  }`}
+                                />
+                                <span>{mt.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </nav>
@@ -922,6 +991,14 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="min-w-0 flex-1 space-y-6 p-5 sm:p-8">
+          {/* MASTER CATALOG (Admin only) */}
+          {activeHub === 'master' && isAdmin && (
+            <AdminMasterCatalogView
+              activeTab={masterTab}
+              onTabChange={setMasterTab}
+            />
+          )}
+
           {/* PAGE 1: OVERVIEW */}
           {activeHub === 'overview' && (
             <>

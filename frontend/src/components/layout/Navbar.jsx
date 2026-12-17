@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Menu, X, ArrowRight, Globe, LogOut } from 'lucide-react';
+import { Menu, X, ArrowRight, Globe, LogOut, LayoutDashboard } from 'lucide-react';
 import BrandLogo from '../common/BrandLogo';
 import { useLang } from '../../context/LanguageContext';
 
@@ -46,9 +46,8 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-brand-100/80 bg-white/85 backdrop-blur-lg">
       <div
-        className={`flex h-18 w-full items-center justify-between gap-4 ${
-          user ? 'px-6' : 'px-5 sm:px-8 lg:px-14 xl:px-20'
-        }`}
+        className={`flex h-18 w-full items-center justify-between gap-4 ${user ? 'px-6' : 'px-5 sm:px-8 lg:px-14 xl:px-20'
+          }`}
       >
         <BrandLogo />
 
@@ -81,6 +80,13 @@ export default function Navbar() {
 
           {user ? (
             <div className="hidden items-center gap-2 sm:flex">
+              <Link
+                to="/dashboard"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-900 px-3.5 text-xs font-bold text-white shadow-sm transition hover:bg-brand-800"
+              >
+                <LayoutDashboard className="h-3.5 w-3.5 text-accent-400" />
+                <span>{tr('Dashboard', 'டாஷ்போர்டு')}</span>
+              </Link>
               <Link
                 to="/dashboard"
                 className="inline-flex items-center rounded-xl border border-brand-100 bg-brand-50/70 px-3.5 py-1.5 transition hover:border-brand-200 hover:bg-brand-50"
@@ -152,29 +158,39 @@ export default function Navbar() {
             </nav>
           )}
           {user ? (
-            <div className="mt-4 flex items-center justify-between gap-2.5 border-t border-slate-100 pt-4">
+            <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4">
               <Link
                 to="/dashboard"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center"
+                className="flex h-10 items-center justify-center gap-2 rounded-xl bg-brand-900 text-sm font-bold text-white"
               >
-                <span className="leading-tight">
-                  <span className="block text-sm font-bold text-brand-900">
-                    {user.name || tr('Student', 'மாணவர்')}
-                  </span>
-                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-accent-600">
-                    {formatRole(user.role)}
-                  </span>
-                </span>
+                <LayoutDashboard className="h-4 w-4 text-accent-400" />
+                <span>{tr('Dashboard', 'டாஷ்போர்டு')}</span>
               </Link>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-700 hover:bg-red-50 hover:text-red-700"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>{tr('Log out', 'வெளியேறு')}</span>
-              </button>
+              <div className="flex items-center justify-between gap-2.5">
+                <Link
+                  to="/dashboard"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center"
+                >
+                  <span className="leading-tight">
+                    <span className="block text-sm font-bold text-brand-900">
+                      {user.name || tr('Student', 'மாணவர்')}
+                    </span>
+                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-accent-600">
+                      {formatRole(user.role)}
+                    </span>
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-700 hover:bg-red-50 hover:text-red-700"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>{tr('Log out', 'வெளியேறு')}</span>
+                </button>
+              </div>
             </div>
           ) : (
             <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-4">

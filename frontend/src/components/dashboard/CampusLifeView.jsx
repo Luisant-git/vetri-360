@@ -314,26 +314,43 @@ export default function CampusLifeView({ student }) {
                       {qi + 1}. {q.q}
                     </legend>
                     <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                      {q.options.map((opt, oi) => (
-                        <label
-                          key={opt}
-                          className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${answers[qi] === oi
-                            ? 'border-brand-600 bg-brand-50 text-brand-900'
-                            : 'border-slate-200 hover:bg-slate-50'
+                      {q.options.map((opt, oi) => {
+                        const selected = answers[qi] === oi;
+                        const letter = String.fromCharCode(65 + oi);
+                        return (
+                          <label
+                            key={opt}
+                            className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs transition ${
+                              selected
+                                ? 'border-accent-500 bg-accent-50 font-bold text-brand-950 ring-1 ring-accent-400'
+                                : 'border-slate-200 font-medium text-slate-700 hover:bg-slate-50'
                             }`}
-                        >
-                          <input
-                            type="radio"
-                            name={`q-${qi}`}
-                            checked={answers[qi] === oi}
-                            onChange={() =>
-                              setAnswers((prev) => ({ ...prev, [qi]: oi }))
-                            }
-                            className="text-accent-500"
-                          />
-                          <span>{opt}</span>
-                        </label>
-                      ))}
+                          >
+                            <input
+                              type="radio"
+                              name={`q-${qi}`}
+                              checked={selected}
+                              onChange={() =>
+                                setAnswers((prev) => ({ ...prev, [qi]: oi }))
+                              }
+                              className="sr-only"
+                            />
+                            <span
+                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold ${
+                                selected
+                                  ? 'bg-accent-500 text-white'
+                                  : 'border border-slate-200 bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              {letter}
+                            </span>
+                            <span className="flex-1">{opt}</span>
+                            {selected && (
+                              <CheckCircle2 className="h-4 w-4 shrink-0 text-accent-600" />
+                            )}
+                          </label>
+                        );
+                      })}
                     </div>
                   </fieldset>
                 ))}

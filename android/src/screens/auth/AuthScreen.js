@@ -1,0 +1,826 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { COLORS } from '../../theme/colors';
+import { EDUCATION_LEVELS, STAGE_COURSES } from '../../data/mobileData';
+import { useLanguage } from '../../i18n/LanguageContext';
+import BrandLogo from '../../components/BrandLogo';
+import SelectField from '../../components/SelectModal';
+
+const COMMUNITIES = ['OC', 'BC', 'BCM', 'MBC', 'SC', 'SCA', 'ST'];
+const GENDERS = ['Girl', 'Boy'];
+
+function formatDate(d) {
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+function formatTime(d) {
+  let hours = d.getHours();
+  const mins = String(d.getMinutes()).padStart(2, '0');
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12 || 12;
+  return `${String(hours).padStart(2, '0')}:${mins} ${ampm}`;
+}
+
+export default function AuthScreen({ onSignIn }) {
+  const { lang, toggleLang, t } = useLanguage();
+  const [role, setRole] = useState('student');
+  const [mode, setMode] = useState('login');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
+
+  const [educationLevel, setEducationLevel] = useState('12th');
+  const [course, setCourse] = useState(STAGE_COURSES['12th'][0]);
+  const [community, setCommunity] = useState('');
+  const [gender, setGender] = useState('');
+
+  const [dobDate, setDobDate] = useState(new Date(2008, 4, 14));
+  const [dob, setDob] = useState('');
+  const [showDobPicker, setShowDobPicker] = useState(false);
+
+  const [timeDate, setTimeDate] = useState(new Date(2008, 4, 14, 8, 30));
+  const [birthTime, setBirthTime] = useState('');
+  const [showTimePicker, setShowTimePicker] = useState(false);
+
+  const [birthPlace, setBirthPlace] = useState('');
+  const [error, setError] = useState('');
+
+  // Jelly spring animation for centered Student / Team segmented pill
+  const [trackWidth, setTrackWidth] = useState(0);
+  const slideAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.spring(slideAnim, {
+      toValue: role === 'team' ? 1 : 0,
+      tension: 65,
+      friction: 7,
+      useNativeDriver: true,
+    }).start();
+  }, [role, slideAnim]);
+
+  const pillWidth = trackWidth > 8 ? (trackWidth - 8) / 2 : 0;
+  const pillTranslateX = slideAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, pillWidth],
+  });
+
+  const fillDemo = () => {
+    setError('');
+    if (role === 'team') {
+      setMode('login');
+      setEmail('counsellor@vetri360.in');
+      setPassword('vetri123');
+    } else if (mode === 'register') {
+      setName('Kavya S');
+      setEmail('kavya@vetri360.in');
+      setPassword('vetri123');
+      setEducationLevel('10th');
+      setCourse(STAGE_COURSES['10th'][0]);
+      setCommunity('BC');
+      setGender('Girl');
+      setDob('14/05/2009');
+      setBirthTime('08:30 AM');
+      setBirthPlace('Perambalur');
+    } else {
+      setEmail('student@vetri360.in');
+      setPassword('vetri123');
+    }
+  };
+
+  const handleSubmit = () => {
+    setError('');
+    const trimmedEmail = email.trim().toLowerCase();
+    if (role === 'student' && mode === 'register' && name.trim().length < 2) {
+      setError(t('errName'));
+      return;
+    }
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setError(t('errEmail'));
+      return;
+    }
+    if (!password || password.length < 6) {
+      setError(t('errPassword'));
+      return;
+    }
+
+    onSignIn({
+      role,
+      name:
+        role === 'team'
+          ? 'Aravind S (Counsellor)'
+          : name.trim() || trimmedEmail.split('@')[0],
+      email: trimmedEmail,
+      educationLevel: role === 'student' ? educationLevel : undefined,
+      course: role === 'student' ? course : undefined,
+      community: role === 'student' ? community : undefined,
+      gender: role === 'student' ? gender : undefined,
+      dob: role === 'student' ? dob : undefined,
+      birthTime: role === 'student' ? birthTime : undefined,
+      birthPlace: role === 'student' ? birthPlace.trim() : undefined,
+      referredBy: 'Admin (Direct)',
+    });
+  };
+
+  const isRegister = mode === 'register';
+
+  return (
+    <SafeAreaView style={[styles.root, isRegister && { backgroundColor: COLORS.brand950 }]} edges={['top']}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {!isRegister ? (
+          <ScrollView
+            style={styles.loginScroll}
+            contentContainerStyle={styles.loginContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Clean Minimal Top Bar */}
+            <View style={styles.cleanTopBar}>
+              <BrandLogo dark={false} size="md" />
+              <Pressable onPress={toggleLang} style={styles.langSwitchPill}>
+                <Text style={[styles.langCode, lang === 'en' && styles.langCodeActive]}>EN</Text>
+                <Text style={styles.langSep}>/</Text>
+                <Text style={[styles.langCode, lang === 'ta' && styles.langCodeActive]}>தமிழ்</Text>
+              </Pressable>
+            </View>
+
+            {/* Editorial Welcome Heading */}
+            <View style={styles.welcomeBlock}>
+              <Text style={styles.welcomeTitle}>
+                {lang === 'ta' ? 'வெற்றி360-க்கு நல்வரவு' : 'Welcome back'}
+              </Text>
+              <Text style={styles.welcomeSub}>
+                {lang === 'ta'
+                  ? 'தொடர உங்கள் கணக்கில் உள்நுழையவும்'
+                  : 'Sign in to continue to your Vetri360 workspace'}
+              </Text>
+            </View>
+
+            {/* Crisp Elevated Auth Card */}
+            <View style={styles.proCard}>
+              {/* Centered Jelly-Spring Student / Team Switcher */}
+              <View
+                style={styles.jellyTrack}
+                onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
+              >
+                {pillWidth > 0 ? (
+                  <Animated.View
+                    style={[
+                      styles.jellyThumb,
+                      {
+                        width: pillWidth,
+                        transform: [{ translateX: pillTranslateX }],
+                      },
+                    ]}
+                  />
+                ) : null}
+                {[
+                  { id: 'student', label: t('student'), icon: 'school-outline' },
+                  { id: 'team', label: t('teamCounsellor'), icon: 'people-outline' },
+                ].map((item) => {
+                  const active = role === item.id;
+                  return (
+                    <Pressable
+                      key={item.id}
+                      onPress={() => {
+                        setRole(item.id);
+                        setError('');
+                      }}
+                      style={styles.jellyOption}
+                    >
+                      <Ionicons
+                        name={item.icon}
+                        size={16}
+                        color={active ? COLORS.white : COLORS.textMuted}
+                      />
+                      <Text style={[styles.jellyText, active && styles.jellyTextActive]}>
+                        {item.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {error ? (
+                <View style={styles.errorBox}>
+                  <Ionicons name="alert-circle" size={16} color={COLORS.redText} />
+                  <Text style={styles.errorText}>{error}</Text>
+                </View>
+              ) : null}
+
+              <Text style={styles.fieldLabel}>{t('email')} *</Text>
+              <View style={styles.inputBox}>
+                <Ionicons name="mail-outline" size={17} color={COLORS.textLight} />
+                <TextInput
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder={
+                    role === 'team' ? 'counsellor@vetri360.in' : 'student@vetri360.in'
+                  }
+                  placeholderTextColor={COLORS.textLight}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  style={styles.inputField}
+                />
+              </View>
+
+              <Text style={styles.fieldLabel}>{t('password')} *</Text>
+              <View style={styles.inputBox}>
+                <Ionicons name="lock-closed-outline" size={17} color={COLORS.textLight} />
+                <TextInput
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="••••••••"
+                  placeholderTextColor={COLORS.textLight}
+                  secureTextEntry={!showPass}
+                  style={styles.inputField}
+                />
+                <Pressable onPress={() => setShowPass((p) => !p)} style={styles.eyeBtn}>
+                  <Ionicons
+                    name={showPass ? 'eye-off-outline' : 'eye-outline'}
+                    size={19}
+                    color={COLORS.textMuted}
+                  />
+                </Pressable>
+              </View>
+
+              <Pressable onPress={fillDemo} style={styles.demoLinkRow}>
+                <Ionicons name="flash-outline" size={14} color={COLORS.accent500} />
+                <Text style={styles.helperLeftLink}>{t('fillDemo')}</Text>
+              </Pressable>
+
+              <Pressable onPress={handleSubmit} style={styles.proCtaBtn}>
+                <Text style={styles.ctaBtnText}>{t('signIn')}</Text>
+                <Ionicons name="arrow-forward" size={17} color={COLORS.white} />
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  setRole('student');
+                  setMode('register');
+                  setError('');
+                }}
+                style={styles.createLinkWrap}
+              >
+                <Text style={styles.createLinkMuted}>
+                  {lang === 'ta' ? 'புதிய மாணவரா? ' : 'New to Vetri360? '}
+                  <Text style={styles.createLinkBold}>{t('createStudentAccount')}</Text>
+                </Text>
+              </Pressable>
+            </View>
+          </ScrollView>
+        ) : (
+          <View style={styles.registerShell}>
+            {/* Top Indigo Strip */}
+            <View style={styles.registerTopStrip} />
+
+            {/* Curved White Sign-Up Sheet */}
+            <ScrollView
+              style={styles.registerSheet}
+              contentContainerStyle={styles.registerSheetContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.regHeaderRow}>
+                <Pressable
+                  onPress={() => {
+                    setMode('login');
+                    setError('');
+                  }}
+                  style={styles.backIconBtn}
+                  accessibilityLabel="Back to Sign In"
+                >
+                  <Ionicons name="chevron-back" size={22} color={COLORS.brand950} />
+                </Pressable>
+                <Text style={styles.regHeaderTitle} numberOfLines={1}>
+                  {t('createStudentAccount')}
+                </Text>
+                <Pressable onPress={toggleLang} style={styles.langLightPill}>
+                  <Text style={styles.langLightText}>{lang === 'en' ? 'தமிழ்' : 'EN'}</Text>
+                </Pressable>
+              </View>
+
+              {error ? (
+                <View style={styles.errorBox}>
+                  <Ionicons name="alert-circle" size={16} color={COLORS.redText} />
+                  <Text style={styles.errorText}>{error}</Text>
+                </View>
+              ) : null}
+
+              <Text style={styles.fieldLabel}>{t('fullName')} *</Text>
+              <View style={styles.inputBox}>
+                <Ionicons name="person-outline" size={17} color={COLORS.textLight} />
+                <TextInput
+                  value={name}
+                  onChangeText={setName}
+                  placeholder="Student full name"
+                  placeholderTextColor={COLORS.textLight}
+                  style={styles.inputField}
+                />
+              </View>
+
+              <View style={styles.eduSection}>
+                <Text style={styles.eduSectionTitle}>{t('educationalDetails')}</Text>
+
+                <SelectField
+                  label={`${t('completedEdu')} *`}
+                  value={educationLevel}
+                  options={EDUCATION_LEVELS}
+                  placeholder="Select completed level…"
+                  icon="school-outline"
+                  onSelect={(val) => {
+                    setEducationLevel(val);
+                    setCourse(STAGE_COURSES[val]?.[0] || '');
+                  }}
+                />
+
+                <SelectField
+                  label={t('interestedCourse')}
+                  value={course}
+                  options={STAGE_COURSES[educationLevel] || []}
+                  placeholder="Select interested course…"
+                  icon="book-outline"
+                  onSelect={setCourse}
+                />
+
+                <View style={styles.twoColRow}>
+                  <View style={{ flex: 1 }}>
+                    <SelectField
+                      label={t('community')}
+                      value={community}
+                      options={COMMUNITIES}
+                      placeholder="Select…"
+                      onSelect={setCommunity}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <SelectField
+                      label={t('gender')}
+                      value={gender}
+                      options={GENDERS}
+                      placeholder="Select…"
+                      onSelect={setGender}
+                    />
+                  </View>
+                </View>
+              </View>
+
+              <View style={styles.astroSection}>
+                <Text style={styles.astroSectionTitle}>{t('astrologicalDetails')}</Text>
+                <Text style={styles.astroSectionSub}>{t('astroSub')}</Text>
+
+                <View style={styles.twoColRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.fieldLabel}>{t('dob')}</Text>
+                    <Pressable onPress={() => setShowDobPicker(true)} style={styles.pickerBtn}>
+                      <Ionicons name="calendar-outline" size={16} color={COLORS.textMuted} />
+                      <Text style={[styles.pickerText, !dob && styles.pickerPlaceholder]}>
+                        {dob || 'DD/MM/YYYY'}
+                      </Text>
+                    </Pressable>
+                  </View>
+
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.fieldLabel}>{t('birthTime')}</Text>
+                    <Pressable onPress={() => setShowTimePicker(true)} style={styles.pickerBtn}>
+                      <Ionicons name="time-outline" size={16} color={COLORS.textMuted} />
+                      <Text style={[styles.pickerText, !birthTime && styles.pickerPlaceholder]}>
+                        {birthTime || 'HH:MM AM'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+
+                <Text style={styles.fieldLabel}>{t('birthPlace')}</Text>
+                <View style={styles.inputBox}>
+                  <Ionicons name="location-outline" size={17} color={COLORS.textLight} />
+                  <TextInput
+                    value={birthPlace}
+                    onChangeText={setBirthPlace}
+                    placeholder="e.g. Perambalur"
+                    placeholderTextColor={COLORS.textLight}
+                    style={styles.inputField}
+                  />
+                </View>
+              </View>
+
+              <Text style={styles.fieldLabel}>{t('email')} *</Text>
+              <View style={styles.inputBox}>
+                <Ionicons name="mail-outline" size={17} color={COLORS.textLight} />
+                <TextInput
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="student@vetri360.in"
+                  placeholderTextColor={COLORS.textLight}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  style={styles.inputField}
+                />
+              </View>
+
+              <Text style={styles.fieldLabel}>{t('password')} *</Text>
+              <View style={styles.inputBox}>
+                <Ionicons name="lock-closed-outline" size={17} color={COLORS.textLight} />
+                <TextInput
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="••••••••"
+                  placeholderTextColor={COLORS.textLight}
+                  secureTextEntry={!showPass}
+                  style={styles.inputField}
+                />
+                <Pressable onPress={() => setShowPass((p) => !p)} style={styles.eyeBtn}>
+                  <Ionicons
+                    name={showPass ? 'eye-off-outline' : 'eye-outline'}
+                    size={19}
+                    color={COLORS.textMuted}
+                  />
+                </Pressable>
+              </View>
+
+              <View style={styles.helperLinksRow}>
+                <Pressable onPress={fillDemo}>
+                  <Text style={styles.helperLeftLink}>{t('fillDemo')}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    setMode('login');
+                    setError('');
+                  }}
+                >
+                  <Text style={styles.helperRightLink}>{t('signIn')}</Text>
+                </Pressable>
+              </View>
+
+              <Pressable onPress={handleSubmit} style={styles.ctaBtn}>
+                <Text style={styles.ctaBtnText}>{t('createStudentAccount')}</Text>
+                <Ionicons name="arrow-forward" size={17} color={COLORS.white} />
+              </Pressable>
+            </ScrollView>
+          </View>
+        )}
+      </KeyboardAvoidingView>
+
+      {showDobPicker && (
+        <DateTimePicker
+          value={dobDate}
+          mode="date"
+          display="default"
+          maximumDate={new Date()}
+          onChange={(event, selectedDate) => {
+            setShowDobPicker(false);
+            if (event.type === 'set' && selectedDate) {
+              setDobDate(selectedDate);
+              setDob(formatDate(selectedDate));
+            }
+          }}
+        />
+      )}
+
+      {showTimePicker && (
+        <DateTimePicker
+          value={timeDate}
+          mode="time"
+          display="default"
+          onChange={(event, selectedTime) => {
+            setShowTimePicker(false);
+            if (event.type === 'set' && selectedTime) {
+              setTimeDate(selectedTime);
+              setBirthTime(formatTime(selectedTime));
+            }
+          }}
+        />
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: COLORS.bg },
+
+  /* Clean Professional Editorial Login */
+  loginScroll: { flex: 1, backgroundColor: COLORS.bg },
+  loginContent: { flexGrow: 1, backgroundColor: COLORS.bg, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 36, justifyContent: 'center' },
+  cleanTopBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 28,
+  },
+  welcomeBlock: {
+    marginBottom: 20,
+  },
+  welcomeTitle: {
+    fontSize: 27,
+    fontWeight: '800',
+    color: COLORS.brand950,
+    letterSpacing: -0.4,
+  },
+  welcomeSub: {
+    fontSize: 13.5,
+    color: COLORS.textMuted,
+    marginTop: 5,
+  },
+  proCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 24,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    elevation: 4,
+  },
+  proCtaBtn: {
+    marginTop: 20,
+    width: '100%',
+    backgroundColor: COLORS.accent500,
+    paddingVertical: 14,
+    borderRadius: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    shadowColor: COLORS.accent500,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  langSwitchPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: COLORS.white,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  langCode: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textLight,
+  },
+  langCodeActive: {
+    color: COLORS.brand900,
+    fontWeight: '800',
+  },
+  langSep: {
+    fontSize: 11,
+    color: COLORS.border,
+    fontWeight: '700',
+  },
+  createLinkWrap: {
+    marginTop: 18,
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  createLinkMuted: {
+    fontSize: 13,
+    color: COLORS.textMuted,
+  },
+  createLinkBold: {
+    fontWeight: '800',
+    color: COLORS.accent600,
+  },
+  jellyTrack: {
+    alignSelf: 'center',
+    width: '86%',
+    flexDirection: 'row',
+    backgroundColor: '#f1f5f9',
+    borderRadius: 999,
+    padding: 4,
+    marginBottom: 10,
+    position: 'relative',
+  },
+  jellyThumb: {
+    position: 'absolute',
+    top: 4,
+    bottom: 4,
+    left: 4,
+    borderRadius: 999,
+    backgroundColor: COLORS.brand900,
+    shadowColor: COLORS.brand900,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  jellyOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    zIndex: 1,
+  },
+  jellyText: { fontSize: 13, fontWeight: '700', color: COLORS.textMuted },
+  jellyTextActive: { color: COLORS.white, fontWeight: '800' },
+  demoLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 12,
+    alignSelf: 'flex-start',
+  },
+  signupFooter: { alignItems: 'center', marginTop: 18, paddingVertical: 4 },
+  signupMuted: { fontSize: 12.5, color: COLORS.textMuted },
+  signupOrange: { fontWeight: '800', color: COLORS.accent600 },
+
+  /* Role Switcher */
+  roleRow: { flexDirection: 'row', gap: 10, marginBottom: 18 },
+  rolePillCard: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 11,
+    borderRadius: 12,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  rolePillCardActive: {
+    backgroundColor: COLORS.brand900,
+    borderColor: COLORS.brand900,
+  },
+  roleCardText: { fontSize: 13, fontWeight: '700', color: COLORS.textMuted },
+  roleCardTextActive: { color: COLORS.white, fontWeight: '800' },
+
+  /* Standard Clean Icon-Prefixed Inputs */
+  inputBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 14,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+  },
+  inputField: { flex: 1, fontSize: 13.5, color: COLORS.text, padding: 0 },
+  eyeBtn: { paddingLeft: 8 },
+
+  helperLinksRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 14,
+  },
+  helperLeftLink: { fontSize: 12, fontWeight: '700', color: COLORS.textMuted },
+  helperRightLink: { fontSize: 12.5, fontWeight: '800', color: COLORS.accent600 },
+
+  /* Normal Full-Width Orange CTA Button */
+  ctaBtn: {
+    marginTop: 22,
+    width: '100%',
+    backgroundColor: COLORS.accent500,
+    paddingVertical: 14,
+    borderRadius: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    shadowColor: COLORS.accent500,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  ctaBtnText: { color: COLORS.white, fontSize: 14.5, fontWeight: '800' },
+
+  /* Register Shell */
+  registerShell: { flex: 1, backgroundColor: COLORS.brand950 },
+  registerTopStrip: { height: 22, backgroundColor: COLORS.brand950 },
+  registerSheet: {
+    flex: 1,
+    backgroundColor: COLORS.bg,
+    borderTopLeftRadius: 36,
+    borderTopRightRadius: 0,
+  },
+  registerSheetContent: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 38 },
+  regHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  backIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  regHeaderTitle: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 17,
+    fontWeight: '800',
+    color: COLORS.brand950,
+    marginHorizontal: 8,
+  },
+  langLightPill: {
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  langLightText: { fontSize: 11.5, fontWeight: '800', color: COLORS.brand900 },
+
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.redBg,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginTop: 8,
+  },
+  errorText: { fontSize: 12, fontWeight: '600', color: COLORS.redText, flex: 1 },
+
+  eduSection: {
+    marginTop: 16,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.brand100,
+    borderRadius: 16,
+    padding: 13,
+  },
+  eduSectionTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: COLORS.brand800,
+    textTransform: 'uppercase',
+    letterSpacing: 0.7,
+  },
+  astroSection: {
+    marginTop: 14,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.accent100,
+    borderRadius: 16,
+    padding: 13,
+  },
+  astroSectionTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: COLORS.accent600,
+    textTransform: 'uppercase',
+    letterSpacing: 0.7,
+  },
+  astroSectionSub: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
+  twoColRow: { flexDirection: 'row', gap: 10 },
+  fieldLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textMuted,
+    marginTop: 12,
+    marginBottom: 6,
+  },
+  pickerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.bg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 12,
+    paddingHorizontal: 11,
+    paddingVertical: 11,
+  },
+  pickerText: { fontSize: 13, fontWeight: '600', color: COLORS.text },
+  pickerPlaceholder: { color: COLORS.textLight, fontWeight: '500' },
+});

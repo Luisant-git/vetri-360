@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Vetri360",
+    "slug": "vetri360",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#1e1b4b",
+      "resizeMode": "contain"
+    },
+    "android": {
+      "package": "in.vetri360.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#1e1b4b"
+      }
+    },
+    "plugins": [
+      "expo-asset",
+      "@react-native-community/datetimepicker"
+    ]
+  }
+}

@@ -15,18 +15,36 @@ import BottomTabBar from '../../components/BottomTabBar';
 import BreadcrumbBar from '../../components/BreadcrumbBar';
 import SidebarDrawer from '../../components/SidebarDrawer';
 import SelectField from '../../components/SelectModal';
+import FloatingAiButton from '../../components/FloatingAiButton';
 import { COLORS } from '../../theme/colors';
 import {
   EDUCATION_LEVELS,
   INITIAL_APPROVALS,
   INITIAL_BOOKINGS,
+  INITIAL_MENTORS,
+  INITIAL_MENTORSHIP_REGS,
+  INITIAL_MOCK_SCORES,
+  INITIAL_REVIEWS,
+  INITIAL_SHORTLISTED,
   INITIAL_STUDENTS,
+  INITIAL_TEAM_ACTIVITIES,
   STAGE_COURSES,
+  TEAM_MEMBERS,
 } from '../../data/mobileData';
 import { useLanguage } from '../../i18n/LanguageContext';
 import TeamOverviewScreen from './TeamOverviewScreen';
+import TeamCounsellingScreen from './TeamCounsellingScreen';
+import TeamMentorsScreen from './TeamMentorsScreen';
 import TeamBookingsScreen from './TeamBookingsScreen';
 import TeamStudentsScreen from './TeamStudentsScreen';
+import TeamMentorshipScreen from './TeamMentorshipScreen';
+import TeamProCoursesScreen from './TeamProCoursesScreen';
+import TeamEventsScreen from './TeamEventsScreen';
+import TeamJobsScreen from './TeamJobsScreen';
+import TeamHostelVisitsScreen from './TeamHostelVisitsScreen';
+import TeamMockMarksScreen from './TeamMockMarksScreen';
+import TeamShortlistedScreen from './TeamShortlistedScreen';
+import TeamReviewsScreen from './TeamReviewsScreen';
 import TeamApprovalsScreen from './TeamApprovalsScreen';
 
 const TABS = [
@@ -43,6 +61,9 @@ export default function TeamApp({ user, onSignOut }) {
   const [students, setStudents] = useState(INITIAL_STUDENTS);
   const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
   const [approvals, setApprovals] = useState(INITIAL_APPROVALS);
+  const [mentorshipRegs, setMentorshipRegs] = useState(INITIAL_MENTORSHIP_REGS);
+  const [activities, setActivities] = useState(INITIAL_TEAM_ACTIVITIES);
+  const [reviews, setReviews] = useState(INITIAL_REVIEWS);
 
   const [createModal, setCreateModal] = useState(false);
   const [name, setName] = useState('');
@@ -78,6 +99,22 @@ export default function TeamApp({ user, onSignOut }) {
     setApprovals((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)));
   };
 
+  const handleUpdateMentorship = (id, status) => {
+    setMentorshipRegs((prev) => prev.map((m) => (m.id === id ? { ...m, status } : m)));
+  };
+
+  const handleUpdateActivity = (id, status) => {
+    setActivities((prev) => prev.map((act) => (act.id === id ? { ...act, status } : act)));
+  };
+
+  const handleVerifyReview = (id) => {
+    setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, status: 'Verified' } : r)));
+  };
+
+  const handleRemoveReview = (id) => {
+    setReviews((prev) => prev.filter((r) => r.id !== id));
+  };
+
   const handleCreateStudent = () => {
     if (!name.trim() || !email.trim()) return;
     setStudents((prev) => [
@@ -96,8 +133,12 @@ export default function TeamApp({ user, onSignOut }) {
     setCreateModal(false);
   };
 
-  const pendingBookingsCount = bookings.filter((b) => b.status === 'Pending').length;
-  const pendingApprovalsCount = approvals.filter((a) => a.status === 'Pending').length;
+  const totalLeads = INITIAL_MENTORS.reduce((s, m) => s + m.leads, 0);
+  const totalAdmissions = INITIAL_MENTORS.reduce((s, m) => s + m.admissions, 0);
+  const proCourseItems = activities.filter((a) => a.category === 'procourses');
+  const eventItems = activities.filter((a) => a.category === 'events');
+  const jobItems = activities.filter((a) => a.category === 'jobs');
+  const hostelItems = activities.filter((a) => a.category === 'hostelvisits');
 
   const tabs = [
     { id: 'overview', label: t('tabOverview'), icon: 'speedometer' },
@@ -108,16 +149,35 @@ export default function TeamApp({ user, onSignOut }) {
 
   const sidebarItems = [
     { id: 'overview', label: t('tabOverview'), icon: 'speedometer-outline', kind: 'tab' },
-    { id: 'bookings', label: t('tabBookings'), icon: 'calendar-outline', kind: 'tab' },
-    { id: 'students', label: t('tabStudents'), icon: 'people-outline', kind: 'tab' },
-    { id: 'approvals', label: t('tabApprovals'), icon: 'checkmark-circle-outline', kind: 'tab' },
+    { id: 'team', label: 'Counselling team', icon: 'person-circle-outline', kind: 'tab' },
+    { id: 'agents', label: 'Mentors', icon: 'git-network-outline', kind: 'tab' },
+    { id: 'students', label: 'Students by group', icon: 'people-outline', kind: 'tab' },
+    { id: 'bookings', label: 'Session bookings', icon: 'calendar-outline', kind: 'tab' },
+    { id: 'mentorship', label: 'Mentorship batches', icon: 'school-outline', kind: 'tab' },
+    { id: 'procourses', label: 'Pro courses', icon: 'code-slash-outline', kind: 'tab' },
+    { id: 'events', label: 'Events & workshops', icon: 'pulse-outline', kind: 'tab' },
+    { id: 'jobs', label: 'Job applications', icon: 'briefcase-outline', kind: 'tab' },
+    { id: 'hostelvisits', label: 'Hostel visits', icon: 'business-outline', kind: 'tab' },
+    { id: 'mockmarks', label: 'Practice mock marks', icon: 'ribbon-outline', kind: 'tab' },
+    { id: 'shortlisted', label: 'Shortlisted colleges', icon: 'bookmark-outline', kind: 'tab' },
+    { id: 'reviews', label: 'College reviews', icon: 'chatbox-ellipses-outline', kind: 'tab' },
     { id: 'create-student', label: t('createStudentTitle'), icon: 'person-add-outline', kind: 'create' },
   ];
 
   const teamTabLabels = {
     overview: t('tabOverview'),
-    bookings: t('tabBookings'),
-    students: t('tabStudents'),
+    team: 'Counselling team',
+    agents: 'Mentors',
+    students: 'Students by group',
+    bookings: 'Session bookings',
+    mentorship: 'Mentorship batches',
+    procourses: 'Pro courses',
+    events: 'Events & workshops',
+    jobs: 'Job applications',
+    hostelvisits: 'Hostel visits',
+    mockmarks: 'Practice mock marks',
+    shortlisted: 'Shortlisted colleges',
+    reviews: 'College reviews',
     approvals: t('tabApprovals'),
   };
 
@@ -145,17 +205,57 @@ export default function TeamApp({ user, onSignOut }) {
             <TeamOverviewScreen
               user={user}
               studentsCount={students.length}
-              pendingBookingsCount={pendingBookingsCount}
-              pendingApprovalsCount={pendingApprovalsCount}
+              teamCount={TEAM_MEMBERS.length + INITIAL_MENTORS.length}
+              totalLeads={totalLeads}
+              totalAdmissions={totalAdmissions}
+              bookingsCount={bookings.length}
+              counts={{
+                team: TEAM_MEMBERS.length,
+                agents: INITIAL_MENTORS.length,
+                mentorship: mentorshipRegs.length,
+                procourses: proCourseItems.length,
+                events: eventItems.length,
+                jobs: jobItems.length,
+                hostelvisits: hostelItems.length,
+                mockmarks: INITIAL_MOCK_SCORES.length,
+                shortlisted: INITIAL_SHORTLISTED.length,
+                reviews: reviews.length,
+              }}
               onOpenTab={setTab}
               onOpenCreateStudent={() => setCreateModal(true)}
             />
           )}
+          {tab === 'team' && <TeamCounsellingScreen bookings={bookings} />}
+          {tab === 'agents' && <TeamMentorsScreen />}
           {tab === 'bookings' && (
             <TeamBookingsScreen bookings={bookings} onUpdateStatus={handleUpdateBookingStatus} />
           )}
           {tab === 'students' && (
             <TeamStudentsScreen students={students} onOpenCreateStudent={() => setCreateModal(true)} />
+          )}
+          {tab === 'mentorship' && (
+            <TeamMentorshipScreen items={mentorshipRegs} onUpdateStatus={handleUpdateMentorship} />
+          )}
+          {tab === 'procourses' && (
+            <TeamProCoursesScreen items={proCourseItems} onUpdateStatus={handleUpdateActivity} />
+          )}
+          {tab === 'events' && (
+            <TeamEventsScreen items={eventItems} onUpdateStatus={handleUpdateActivity} />
+          )}
+          {tab === 'jobs' && (
+            <TeamJobsScreen items={jobItems} onUpdateStatus={handleUpdateActivity} />
+          )}
+          {tab === 'hostelvisits' && (
+            <TeamHostelVisitsScreen items={hostelItems} onUpdateStatus={handleUpdateActivity} />
+          )}
+          {tab === 'mockmarks' && <TeamMockMarksScreen />}
+          {tab === 'shortlisted' && <TeamShortlistedScreen />}
+          {tab === 'reviews' && (
+            <TeamReviewsScreen
+              reviews={reviews}
+              onVerify={handleVerifyReview}
+              onRemove={handleRemoveReview}
+            />
           )}
           {tab === 'approvals' && (
             <TeamApprovalsScreen approvals={approvals} onUpdateApproval={handleUpdateApproval} />
@@ -163,6 +263,7 @@ export default function TeamApp({ user, onSignOut }) {
         </ScrollView>
 
         <BottomTabBar tabs={tabs} activeTab={tab} onSelect={setTab} />
+        <FloatingAiButton user={user} />
       </View>
 
       <SidebarDrawer

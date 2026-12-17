@@ -711,3 +711,71 @@ export const INITIAL_APPROVALS = [
   { id: 'ap-1', studentName: 'Ananya R', kind: 'Pro Course', title: 'AI Agent Development', status: 'Pending' },
   { id: 'ap-2', studentName: 'Divya M', kind: 'Job', title: 'Diploma Apprentice (NATS)', status: 'Pending' },
 ];
+
+export const TEAM_MEMBERS = [
+  {
+    id: 'TM-001',
+    name: 'Aravind S',
+    role: 'Lead Career Counsellor',
+    email: 'counsellor@vetri360.in',
+    area: 'Perambalur',
+    specialisation: 'Engineering (TNEA / JEE) & Medical (NEET)',
+    status: 'Active',
+  },
+  {
+    id: 'TM-002',
+    name: 'Priya Narayanan',
+    role: 'Academic Counsellor',
+    email: 'priya.team@vetri360.in',
+    area: 'Trichy',
+    specialisation: 'Commerce, CA / CMA & Arts Streams',
+    status: 'Active',
+  },
+  {
+    id: 'TM-003',
+    name: 'Senthil Kumar',
+    role: 'Scholarship & Admission Coordinator',
+    email: 'senthil.team@vetri360.in',
+    area: 'Ariyalur',
+    specialisation: 'TN Govt Scholarships, 7.5% Quota & Applications',
+    status: 'Active',
+  },
+];
+
+export const INITIAL_MENTORS = [
+  { id: 'AG-001', name: 'Vetri360 Head Office', level: 'Master', reportsTo: '—', area: 'Perambalur', leads: 120, admissions: 34, commissionPct: 3, status: 'Active' },
+  { id: 'AG-002', name: 'Anitha', level: 'Main', reportsTo: 'Vetri360 Head Office', area: 'Ariyalur', leads: 64, admissions: 18, commissionPct: 6, status: 'Active' },
+  { id: 'AG-003', name: 'Ramesh', level: 'Main', reportsTo: 'Vetri360 Head Office', area: 'Trichy', leads: 58, admissions: 15, commissionPct: 6, status: 'Active' },
+  { id: 'AG-004', name: 'Divya', level: 'Sub', reportsTo: 'Anitha', area: 'Jayankondam', leads: 22, admissions: 6, commissionPct: 10, status: 'Active' },
+  { id: 'AG-005', name: 'Murali', level: 'Sub', reportsTo: 'Anitha', area: 'Udayarpalayam', leads: 17, admissions: 4, commissionPct: 10, status: 'Pending' },
+  { id: 'AG-006', name: 'Suresh', level: 'Sub', reportsTo: 'Ramesh', area: 'Lalgudi', leads: 19, admissions: 5, commissionPct: 10, status: 'Active' },
+  { id: 'AG-014', name: 'Karthik R', level: 'Sub', reportsTo: 'Vetri360 Head Office', area: 'Perambalur', leads: 31, admissions: 9, commissionPct: 10, status: 'Active' },
+];
+
+export const INITIAL_MENTORSHIP_REGS = [
+  { id: 'mt-1', studentName: 'Kavya S', studentEmail: 'kavya.s@vetri360.in', title: '12th batch · Online', createdAt: '2026-12-15', status: 'Pending' },
+  { id: 'mt-2', studentName: 'Praveen K', studentEmail: 'praveen.k@vetri360.in', title: 'UG batch · Online', createdAt: '2026-12-05', status: 'Approved' },
+];
+
+export const INITIAL_TEAM_ACTIVITIES = [
+  { id: 'act-pc-1', category: 'procourses', studentName: 'Ananya R', studentEmail: 'ananya@vetri360.in', title: 'AI Agent Development', meta: '₹1,499 · 6 weeks', createdAt: '2026-12-14', status: 'Pending' },
+  { id: 'act-pc-2', category: 'procourses', studentName: 'Praveen K', studentEmail: 'praveen@vetri360.in', title: 'Full Stack Web (MERN)', meta: '₹1,499 · 8 weeks', createdAt: '2026-12-12', status: 'Approved' },
+  { id: 'act-ev-1', category: 'events', studentName: 'Kavya S', studentEmail: 'kavya.s@vetri360.in', title: 'TN Career & College Summit', meta: 'Free · Trichy', createdAt: '2026-12-13', status: 'Pending' },
+  { id: 'act-ev-2', category: 'events', studentName: 'Surya M', studentEmail: 'surya.m@vetri360.in', title: 'AI Buildathon 2026', meta: '₹199 · Online', createdAt: '2026-12-10', status: 'Approved' },
+  { id: 'act-jb-1', category: 'jobs', studentName: 'Divya M', studentEmail: 'divya@vetri360.in', title: 'Diploma Apprentice', meta: 'Hosur · Mech / EEE diploma', createdAt: '2026-12-15', status: 'Pending' },
+  { id: 'act-jb-2', category: 'jobs', studentName: 'Harini B', studentEmail: 'harini.b@vetri360.in', title: 'Junior Medical Coder', meta: 'Trichy / Remote · ₹2.4–3.6 LPA', createdAt: '2026-12-14', status: 'Pending' },
+  { id: 'act-hv-1', category: 'hostelvisits', studentName: 'Ananya R', studentEmail: 'ananya@vetri360.in', title: 'Thillai Ladies PG', meta: 'Trichy · Visit 2026-12-18', createdAt: '2026-12-15', status: 'Pending' },
+  { id: 'act-hv-2', category: 'hostelvisits', studentName: 'Praveen K', studentEmail: 'praveen@vetri360.in', title: 'Cauvery Boys Hostel', meta: 'Trichy · Visit 2026-12-19', createdAt: '2026-12-14', status: 'Approved' },
+];
+
+export const INITIAL_MOCK_SCORES = [
+  { id: 'mk-1', studentName: 'Ananya R', studentEmail: 'ananya@vetri360.in', title: 'Computer Science', meta: '4 / 5', createdAt: '2026-12-15', ans: { 0: 1, 1: 1, 2: 2, 3: 0, 4: 2 } },
+  { id: 'mk-2', studentName: 'Harini B', studentEmail: 'harini.b@vetri360.in', title: 'Biology (NEET)', meta: '5 / 5', createdAt: '2026-12-14', ans: { 0: 1, 1: 2, 2: 2, 3: 0, 4: 2 } },
+  { id: 'mk-3', studentName: 'Praveen K', studentEmail: 'praveen@vetri360.in', title: 'Maths (TNEA / JEE)', meta: '3 / 4', createdAt: '2026-12-13', ans: { 0: 1, 1: 1, 2: 2, 3: 1 } },
+];
+
+export const INITIAL_SHORTLISTED = [
+  { id: 'sl-1', studentName: 'Ananya R', studentEmail: 'ananya@vetri360.in', title: 'CEG Campus, Anna University', meta: 'B.E / B.Tech CSE · TNEA', createdAt: '2026-12-15' },
+  { id: 'sl-2', studentName: 'Harini B', studentEmail: 'harini.b@vetri360.in', title: 'Madras Medical College', meta: 'MBBS · NEET-UG', createdAt: '2026-12-14' },
+  { id: 'sl-3', studentName: 'Praveen K', studentEmail: 'praveen@vetri360.in', title: 'PSG College of Technology', meta: 'B.E AI & ML · TNEA', createdAt: '2026-12-12' },
+];

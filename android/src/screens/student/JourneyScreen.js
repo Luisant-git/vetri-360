@@ -11,6 +11,7 @@ import {
   SAMPLE_TNEA_COLLEGES,
 } from '../../data/mobileData';
 import { useLanguage } from '../../i18n/LanguageContext';
+import SelectField from '../../components/SelectModal';
 import CollegeFeesScreen from './CollegeFeesScreen';
 
 const DOC_CATEGORIES = Object.keys(DOCUMENT_LISTS);
@@ -263,33 +264,27 @@ export default function JourneyScreen({
               </View>
             )}
 
-            <Text style={styles.filterMiniLabel}>Community</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.commRow}>
-              {COMMUNITIES.map((c) => (
-                <Pressable
-                  key={c}
-                  onPress={() => setCommunity(c)}
-                  style={[styles.commChip, community === c && styles.commChipActive]}
-                >
-                  <Text style={[styles.commText, community === c && styles.commTextActive]}>{c}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-
-            <Text style={styles.filterMiniLabel}>District</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.commRow}>
-              {PREDICTOR_DISTS.map((d) => (
-                <Pressable
-                  key={d}
-                  onPress={() => setDistrict(d)}
-                  style={[styles.commChip, district === d && styles.commChipActive]}
-                >
-                  <Text style={[styles.commText, district === d && styles.commTextActive]}>
-                    {d === 'All' ? t('all') : d}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
+            <View style={styles.dropdownRow}>
+              <View style={{ flex: 1 }}>
+                <SelectField
+                  label="Community"
+                  value={community}
+                  options={COMMUNITIES}
+                  onChange={setCommunity}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <SelectField
+                  label="District"
+                  value={district}
+                  options={PREDICTOR_DISTS.map((d) => ({
+                    label: d === 'All' ? t('all') : d,
+                    value: d,
+                  }))}
+                  onChange={setDistrict}
+                />
+              </View>
+            </View>
           </View>
 
           {matchedColleges.map((col) => {
@@ -757,4 +752,5 @@ const styles = StyleSheet.create({
     borderTopColor: COLORS.border,
     marginTop: 6,
   },
+  dropdownRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
 });

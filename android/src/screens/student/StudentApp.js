@@ -16,6 +16,7 @@ import BottomTabBar from '../../components/BottomTabBar';
 import BreadcrumbBar from '../../components/BreadcrumbBar';
 import SidebarDrawer from '../../components/SidebarDrawer';
 import SelectField from '../../components/SelectModal';
+import FloatingAiButton from '../../components/FloatingAiButton';
 import { COLORS } from '../../theme/colors';
 import { INITIAL_BOOKINGS } from '../../data/mobileData';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -228,6 +229,15 @@ export default function StudentApp({ user, onUpdateUser, onSignOut }) {
           onSelect={(next) => {
             if (next !== 'explore') setExplorePage(null);
             setTab(next);
+          }}
+        />
+
+        <FloatingAiButton
+          user={user}
+          hidden={tab === 'ai-chat'}
+          onOpenFullView={() => {
+            setExplorePage(null);
+            setTab('ai-chat');
           }}
         />
       </View>

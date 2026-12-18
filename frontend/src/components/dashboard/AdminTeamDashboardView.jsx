@@ -116,17 +116,20 @@ function DateSearchFilterBar({
       </div>
 
       {onStatusChange && (
-        <select
-          aria-label="Filter by status"
-          value={statusFilter || 'All'}
-          onChange={(e) => onStatusChange(e.target.value)}
-          className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 outline-none transition focus:border-brand-500 focus:bg-white"
-        >
-          <option value="All">All status</option>
-          <option value="Pending">Pending</option>
-          <option value="Approved">Approved</option>
-          <option value="Rejected">Rejected</option>
-        </select>
+        <div className="w-full sm:w-40">
+          <SearchableSelect
+            compact
+            value={statusFilter || 'All'}
+            placeholder="All status"
+            options={[
+              { value: 'All', label: 'All status' },
+              { value: 'Pending', label: 'Pending' },
+              { value: 'Approved', label: 'Approved' },
+              { value: 'Rejected', label: 'Rejected' },
+            ]}
+            onChange={(val) => onStatusChange(val || 'All')}
+          />
+        </div>
       )}
 
       <div className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3">
@@ -164,6 +167,137 @@ function DateSearchFilterBar({
         >
           Reset
         </button>
+      )}
+    </div>
+  );
+}
+
+function SearchableSelect({ label, value, options, placeholder = 'Select…', compact = false, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+
+  const normalized = (options || []).map((opt) =>
+    typeof opt === 'string' ? { value: opt, label: opt } : opt,
+  );
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? normalized.filter((opt) => opt.label.toLowerCase().includes(q))
+    : normalized;
+  const selected = normalized.find((opt) => opt.value === value);
+
+  return (
+    <div className="relative">
+      {label && (
+        <span className="block text-xs font-semibold text-slate-700">
+          {label}
+        </span>
+      )}
+      <div
+        className={`relative flex items-center rounded-xl border bg-white transition ${
+          compact ? 'h-9' : 'mt-1'
+        } ${
+          open
+            ? 'border-brand-600 ring-2 ring-brand-500/20'
+            : 'border-slate-200 hover:border-brand-300'
+        }`}
+      >
+        <input
+          type="text"
+          value={open ? query : selected ? selected.label : ''}
+          placeholder={selected ? selected.label : placeholder}
+          onFocus={() => {
+            setQuery('');
+            setOpen(true);
+          }}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            if (!open) setOpen(true);
+          }}
+          className={`w-full rounded-l-xl bg-transparent pl-3.5 pr-2 font-medium text-slate-900 outline-none placeholder:text-slate-400 ${
+            compact ? 'py-1.5 text-xs' : 'py-3 text-sm'
+          }`}
+        />
+        {(value || query) && (
+          <button
+            type="button"
+            tabIndex={-1}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setQuery('');
+              if (value) onChange('');
+            }}
+            aria-label="Clear selection"
+            className="px-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+        <span className="h-4 w-px bg-slate-200" />
+        <button
+          type="button"
+          tabIndex={-1}
+          onClick={() => {
+            if (open) {
+              setOpen(false);
+            } else {
+              setQuery('');
+              setOpen(true);
+            }
+          }}
+          aria-label="Toggle options"
+          className="px-2.5 py-2 text-slate-500 hover:text-brand-900 cursor-pointer"
+        >
+          <ChevronDown
+            className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+      </div>
+
+      {open && (
+        <>
+          <div
+            className="fixed inset-0 z-20"
+            onClick={() => setOpen(false)}
+          />
+          <div className="absolute left-0 right-0 z-30 mt-1 overflow-hidden rounded-xl border border-brand-200 bg-white shadow-xl">
+            <div className="bg-brand-900 px-3 py-2 text-xs font-bold text-white">
+              {placeholder}
+            </div>
+            <div className="max-h-48 overflow-y-auto py-1">
+              {filtered.length === 0 ? (
+                <div className="px-3 py-2.5 text-center text-[11px] text-slate-400">
+                  No matching options
+                </div>
+              ) : (
+                filtered.map((opt) => {
+                  const active = opt.value === value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        onChange(opt.value);
+                        setQuery('');
+                        setOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs transition cursor-pointer ${
+                        active
+                          ? 'bg-brand-50 font-bold text-brand-900'
+                          : 'font-medium text-slate-800 hover:bg-brand-50/70'
+                      }`}
+                    >
+                      <span className="truncate">{opt.label}</span>
+                      {active && (
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-accent-500" />
+                      )}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </>
       )}
     </div>
   );
@@ -259,7 +393,17 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
     email: '',
     password: '',
   });
-  const [agents, setAgents] = useState(() => loadLS('vetri360_agents', INITIAL_AGENTS));
+  const [agents, setAgents] = useState(() => {
+    const stored = loadLS('vetri360_agents', INITIAL_AGENTS);
+    if (
+      Array.isArray(stored) &&
+      stored.some((a) => String(a?.id || '').startsWith('AG-') || !a?.email)
+    ) {
+      saveLS('vetri360_agents', INITIAL_AGENTS);
+      return INITIAL_AGENTS;
+    }
+    return stored;
+  });
   const [agentSearch, setAgentSearch] = useState('');
   const [addingAgent, setAddingAgent] = useState(false);
   const [viewingMentor, setViewingMentor] = useState(null);
@@ -268,6 +412,8 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
   const [deletingMentor, setDeletingMentor] = useState(null);
   const [newAgent, setNewAgent] = useState({
     name: '',
+    email: '',
+    password: '',
     reportsTo: 'Vetri360 Head Office',
     area: '',
     commissionPct: '10',
@@ -663,19 +809,26 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
   const handleAddAgent = (e) => {
     e.preventDefault();
     const name = newAgent.name.trim();
+    const email = newAgent.email.trim().toLowerCase();
+    const password = newAgent.password;
     const area = newAgent.area.trim();
-    if (!name || !area) {
-      showToast('Mentor name and area are required.', 'error');
+    if (!name || !area || !email || !email.includes('@')) {
+      showToast('Mentor name, valid email, and area are required.', 'error');
+      return;
+    }
+    if (!password || password.length < 6) {
+      showToast('Password must be at least 6 characters.', 'error');
       return;
     }
     const maxNum = agents.reduce((mx, a) => {
-      const m = /^AG-(\d+)$/.exec(a.id || '');
+      const m = /^MN-(\d+)$/.exec(a.id || '');
       return m ? Math.max(mx, Number(m[1])) : mx;
     }, 0);
-    const nextId = `AG-${String(maxNum + 1).padStart(3, '0')}`;
+    const nextId = `MN-${String(maxNum + 1).padStart(3, '0')}`;
     const created = {
       id: nextId,
       name,
+      email,
       reportsTo: newAgent.reportsTo.trim() || 'Vetri360 Head Office',
       area,
       leads: 0,
@@ -686,15 +839,36 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
     const updated = [...agents, created];
     setAgents(updated);
     saveLS('vetri360_agents', updated);
+    try {
+      const raw = localStorage.getItem('vetri360_team_accounts');
+      const teamAccounts = raw ? JSON.parse(raw) : {};
+      teamAccounts[email] = {
+        email,
+        password,
+        profile: {
+          name: `${name} (Mentor · ${nextId})`,
+          email,
+          area,
+          isMentor: true,
+          mentorId: nextId,
+          role: 'team',
+        },
+      };
+      localStorage.setItem('vetri360_team_accounts', JSON.stringify(teamAccounts));
+    } catch {
+      // ignore storage errors
+    }
     setAddingAgent(false);
     setNewAgent({
       name: '',
+      email: '',
+      password: '',
       reportsTo: 'Vetri360 Head Office',
       area: '',
       commissionPct: '10',
       status: 'Active',
     });
-    showToast(`Added mentor ${name} (${nextId})`);
+    showToast(`Added mentor ${name} (${nextId}) — can log in under Team`);
   };
 
   const openEditMentor = (m) => {
@@ -952,15 +1126,15 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                                   setMasterTab(mt.id);
                                   selectHub('master');
                                 }}
-                                className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition cursor-pointer ${
+                                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition cursor-pointer ${
                                   subActive
                                     ? 'bg-brand-50 text-brand-900'
-                                    : 'text-slate-600 hover:bg-slate-50 hover:text-brand-900'
+                                    : 'text-slate-700 hover:bg-brand-50/70 hover:text-brand-900'
                                 }`}
                               >
                                 <SubIcon
-                                  className={`h-3.5 w-3.5 shrink-0 ${
-                                    subActive ? 'text-accent-500' : 'text-slate-400'
+                                  className={`h-4 w-4 shrink-0 ${
+                                    subActive ? 'text-accent-500' : 'text-brand-600'
                                   }`}
                                 />
                                 <span>{mt.label}</span>
@@ -1058,7 +1232,6 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                 {[
                   { label: 'Registered students', value: students.length, hub: 'students' },
                   { label: 'Team & mentors', value: teamMembers.length + agents.length, hub: 'team' },
-                  { label: 'Mentor leads', value: totalLeads, hub: 'agents' },
                   { label: 'Admissions', value: totalAdmissions, hub: 'agents' },
                   { label: 'Session bookings', value: bookings.length, hub: 'bookings' },
                 ].map((kpi) => (
@@ -1090,7 +1263,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                   {
                     hub: 'agents',
                     title: 'Mentors & referrals',
-                    description: `${agents.length} partner mentors · ${totalLeads} leads & ${totalAdmissions} admissions.`,
+                    description: `${agents.length} partner mentors · ${totalAdmissions} admissions.`,
                     icon: Network,
                   },
                   {
@@ -1439,7 +1612,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                   Mentors
                 </h1>
                 <p className="mt-1 text-xs text-slate-600 sm:text-sm">
-                  Manage partner mentors, leads, admissions, and referral links.
+                  Manage partner mentors, admissions, and referral links.
                 </p>
               </div>
 
@@ -1451,8 +1624,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                   </h2>
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="text-xs font-semibold text-slate-500">
-                      Total leads: <b className="text-brand-900">{totalLeads}</b> ·
-                      Admissions: <b className="text-brand-900">{totalAdmissions}</b>
+                      Total Admissions: <b className="text-brand-900">{totalAdmissions}</b>
                     </div>
                     {isAdmin && (
                       <button
@@ -1519,7 +1691,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                           setReferrerQuery(e.target.value);
                           setReferrerDropdownOpen(true);
                         }}
-                        placeholder="Search referrer (Karthik, AG-014)..."
+                        placeholder="Search referrer (Anitha, MN-001)..."
                         aria-label="Search referrer agent"
                         className="w-full rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-7 text-xs font-bold text-slate-800 outline-none focus:border-brand-500 focus:bg-white"
                       />
@@ -1630,7 +1802,6 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                         <th className="py-2.5 pr-3">Name</th>
                         <th className="py-2.5 pr-3">Reports To</th>
                         <th className="py-2.5 pr-3">Area</th>
-                        <th className="py-2.5 pr-3">Leads</th>
                         <th className="py-2.5 pr-3">Admissions</th>
                         <th className="py-2.5 pr-3">Referred</th>
                         <th className="py-2.5 pr-3">Comm %</th>
@@ -1653,9 +1824,6 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                             </td>
                             <td className="py-3 pr-3 text-slate-600">{a.reportsTo}</td>
                             <td className="py-3 pr-3 text-slate-700">{a.area}</td>
-                            <td className="py-3 pr-3 font-bold text-slate-900">
-                              {a.leads}
-                            </td>
                             <td className="py-3 pr-3 font-bold text-emerald-700">
                               {a.admissions}
                             </td>
@@ -1839,7 +2007,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                   onClick={() => setSelectedAgentReferrals(null)}
                 >
                   <div
-                    className="relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
+                    className="relative min-h-[65vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
@@ -1903,7 +2071,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                   onClick={() => setAddingAgent(false)}
                 >
                   <div
-                    className="relative w-full max-w-md rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
+                    className="relative min-h-[70vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
@@ -1925,7 +2093,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                       Only Admin can add and configure partner mentors.
                     </p>
 
-                    <form onSubmit={handleAddAgent} className="mt-4 space-y-3.5">
+                    <form onSubmit={handleAddAgent} className="mt-5 space-y-4">
                       <label className="block text-xs font-semibold text-slate-700">
                         Mentor name *
                         <input
@@ -1934,10 +2102,38 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                           onChange={(e) =>
                             setNewAgent((p) => ({ ...p, name: e.target.value }))
                           }
-                          placeholder="e.g. Karthik R"
-                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
+                          placeholder="e.g. Anitha"
+                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
                         />
                       </label>
+
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <label className="block text-xs font-semibold text-slate-700">
+                          Login email *
+                          <input
+                            type="email"
+                            value={newAgent.email}
+                            onChange={(e) =>
+                              setNewAgent((p) => ({ ...p, email: e.target.value }))
+                            }
+                            placeholder="mentor@vetri360.in"
+                            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
+                          />
+                        </label>
+
+                        <label className="block text-xs font-semibold text-slate-700">
+                          Password *
+                          <input
+                            type="password"
+                            value={newAgent.password}
+                            onChange={(e) =>
+                              setNewAgent((p) => ({ ...p, password: e.target.value }))
+                            }
+                            placeholder="Min 6 characters"
+                            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
+                          />
+                        </label>
+                      </div>
 
                       <label className="block text-xs font-semibold text-slate-700">
                         Area *
@@ -1948,11 +2144,11 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                             setNewAgent((p) => ({ ...p, area: e.target.value }))
                           }
                           placeholder="e.g. Perambalur"
-                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
+                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
                         />
                       </label>
 
-                      <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="grid gap-4 sm:grid-cols-2">
                         <label className="block text-xs font-semibold text-slate-700">
                           Reports to
                           <input
@@ -1964,7 +2160,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                                 reportsTo: e.target.value,
                               }))
                             }
-                            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
+                            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
                           />
                         </label>
 
@@ -2064,33 +2260,34 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     )}
                   </div>
 
-                  <select
-                    aria-label="Filter by completed education level"
-                    value={eduLevelFilter}
-                    onChange={(e) => setEduLevelFilter(e.target.value)}
-                    className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 outline-none transition focus:border-brand-500 focus:bg-white sm:w-44"
-                  >
-                    <option value="All">All education levels</option>
-                    {EDUCATION_LEVELS.map((lvl) => (
-                      <option key={lvl.value} value={lvl.value}>
-                        {lvl.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="w-full sm:w-48">
+                    <SearchableSelect
+                      compact
+                      value={eduLevelFilter}
+                      placeholder="All education levels"
+                      options={[
+                        { value: 'All', label: 'All education levels' },
+                        ...EDUCATION_LEVELS,
+                      ]}
+                      onChange={(val) => setEduLevelFilter(val || 'All')}
+                    />
+                  </div>
 
-                  <select
-                    aria-label="Filter by group or stream"
-                    value={groupFilter}
-                    onChange={(e) => setGroupFilter(e.target.value)}
-                    className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 outline-none transition focus:border-brand-500 focus:bg-white sm:w-52"
-                  >
-                    <option value="All">All 12th groups ({students.length})</option>
-                    {Object.entries(GROUP_LABELS).map(([key, label]) => (
-                      <option key={key} value={key}>
-                        {label} ({groupCounts[key] || 0})
-                      </option>
-                    ))}
-                  </select>
+                  <div className="w-full sm:w-56">
+                    <SearchableSelect
+                      compact
+                      value={groupFilter}
+                      placeholder={`All 12th groups (${students.length})`}
+                      options={[
+                        { value: 'All', label: `All 12th groups (${students.length})` },
+                        ...Object.entries(GROUP_LABELS).map(([key, label]) => ({
+                          value: key,
+                          label: `${label} (${groupCounts[key] || 0})`,
+                        })),
+                      ]}
+                      onChange={(val) => setGroupFilter(val || 'All')}
+                    />
+                  </div>
 
                   <div className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3">
                     <span className="text-[11px] font-bold text-slate-400">From</span>
@@ -2218,7 +2415,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                   onClick={() => setModalStudent(null)}
                 >
                   <div
-                    className="relative w-full max-w-lg rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl sm:p-7"
+                    className="relative min-h-[65vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
@@ -2240,9 +2437,9 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     >
                       {modalStudent.name || 'Unnamed Student'}
                     </h2>
-                    <p className="text-xs text-slate-500">{modalStudent.email || '—'}</p>
+                    <p className="text-sm text-slate-500">{modalStudent.email || '—'}</p>
 
-                    <dl className="mt-5 divide-y divide-slate-100 text-xs">
+                    <dl className="mt-5 space-y-1.5 text-sm">
                       {[
                         [
                           'Completed education level',
@@ -3184,7 +3381,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setConfirmReviewAction(null)}
         >
           <div
-            className="relative w-full max-w-md rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
+            className="relative min-h-[60vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -3251,7 +3448,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setConfirmBookingAction(null)}
         >
           <div
-            className="relative w-full max-w-md rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
+            className="relative min-h-[60vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -3313,7 +3510,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setModalCourse(null)}
         >
           <div
-            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
+            className="relative min-h-[78vh] max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -3604,7 +3801,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setSelectedCounsellor(null)}
         >
           <div
-            className="relative w-full max-w-3xl rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
+            className="relative min-h-[65vh] max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -3699,7 +3896,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setConfirmAction(null)}
         >
           <div
-            className="relative w-full max-w-md rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
+            className="relative min-h-[60vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -3765,7 +3962,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setAddingStudent(false)}
         >
           <div
-            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
+            className="relative min-h-[78vh] max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -3787,8 +3984,8 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
               Admin or Counsellor can register a student directly and assign them under Admin or a Mentor.
             </p>
 
-            <form onSubmit={handleCreateStudent} className="mt-4 space-y-3 text-xs">
-              <div className="grid gap-3 sm:grid-cols-2">
+            <form onSubmit={handleCreateStudent} className="mt-5 space-y-4 text-xs">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block font-semibold text-slate-700">
                   Full name *
                   <input
@@ -3799,7 +3996,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                       setNewStudent((p) => ({ ...p, name: e.target.value }))
                     }
                     placeholder="e.g. Kavya S"
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
                   />
                 </label>
 
@@ -3813,12 +4010,12 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                       setNewStudent((p) => ({ ...p, email: e.target.value }))
                     }
                     placeholder="student@email.com"
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
                   />
                 </label>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block font-semibold text-slate-700">
                   Password (min 6 chars) *
                   <input
@@ -3830,139 +4027,101 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                       setNewStudent((p) => ({ ...p, password: e.target.value }))
                     }
                     placeholder="••••••"
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
                   />
                 </label>
 
-                <label className="block font-semibold text-slate-700">
-                  Completed education level *
-                  <select
-                    value={newStudent.educationLevel}
-                    onChange={(e) =>
-                      setNewStudent((p) => ({
-                        ...p,
-                        educationLevel: e.target.value,
-                        group: '',
-                        course: '',
-                      }))
-                    }
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
-                  >
-                    {EDUCATION_LEVELS.map((lvl) => (
-                      <option key={lvl.value} value={lvl.value}>
-                        {lvl.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <SearchableSelect
+                  label="Completed education level *"
+                  value={newStudent.educationLevel}
+                  options={EDUCATION_LEVELS}
+                  onChange={(val) =>
+                    setNewStudent((p) => ({
+                      ...p,
+                      educationLevel: val,
+                      group: '',
+                      course: '',
+                    }))
+                  }
+                />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block font-semibold text-slate-700">
-                  {STAGE_FIELD_LABELS[newStudent.educationLevel]?.groupLabel ||
-                    'Group / branch'}
-                  <select
-                    value={newStudent.group}
-                    onChange={(e) =>
-                      setNewStudent((p) => ({ ...p, group: e.target.value }))
-                    }
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
-                  >
-                    <option value="">Select group / stream</option>
-                    {(STAGE_GROUP_OPTIONS[newStudent.educationLevel] || []).map(
-                      ([k, label]) => (
-                        <option key={k} value={k}>
-                          {label}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                </label>
+                <SearchableSelect
+                  label={
+                    STAGE_FIELD_LABELS[newStudent.educationLevel]?.groupLabel ||
+                    'Group / branch'
+                  }
+                  value={newStudent.group}
+                  placeholder="Select group / stream"
+                  options={(STAGE_GROUP_OPTIONS[newStudent.educationLevel] || []).map(
+                    ([k, label]) => ({ value: k, label }),
+                  )}
+                  onChange={(val) =>
+                    setNewStudent((p) => ({ ...p, group: val }))
+                  }
+                />
 
-                <label className="block font-semibold text-slate-700">
-                  {STAGE_FIELD_LABELS[newStudent.educationLevel]?.courseLabel ||
-                    'Interested course / college'}
-                  <select
-                    value={newStudent.course}
-                    onChange={(e) =>
-                      setNewStudent((p) => ({ ...p, course: e.target.value }))
-                    }
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
-                  >
-                    <option value="">Select interested option</option>
-                    {(STAGE_COURSE_OPTIONS[newStudent.educationLevel] || []).map(
-                      (c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                </label>
+                <SearchableSelect
+                  label={
+                    STAGE_FIELD_LABELS[newStudent.educationLevel]?.courseLabel ||
+                    'Interested course / college'
+                  }
+                  value={newStudent.course}
+                  placeholder="Select interested option"
+                  options={STAGE_COURSE_OPTIONS[newStudent.educationLevel] || []}
+                  onChange={(val) =>
+                    setNewStudent((p) => ({ ...p, course: val }))
+                  }
+                />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block font-semibold text-slate-700">
-                  Under Admin / Mentor
-                  <select
-                    value={newStudent.referredBy}
-                    onChange={(e) =>
-                      setNewStudent((p) => ({ ...p, referredBy: e.target.value }))
-                    }
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
-                  >
-                    <option value="Admin (Direct)">Admin (Direct)</option>
-                    {!isAdmin && user?.name && (
-                      <option value={`${user.name} (Counsellor)`}>
-                        {user.name} (Counsellor)
-                      </option>
-                    )}
-                    {agents.map((ag) => (
-                      <option key={ag.id} value={`${ag.name} / ${ag.id}`}>
-                        {ag.name} ({ag.id})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <SearchableSelect
+                  label="Under Admin / Mentor"
+                  value={newStudent.referredBy}
+                  options={[
+                    { value: 'Admin (Direct)', label: 'Admin (Direct)' },
+                    ...(!isAdmin && user?.name
+                      ? [
+                          {
+                            value: `${user.name} (Counsellor)`,
+                            label: `${user.name} (Counsellor)`,
+                          },
+                        ]
+                      : []),
+                    ...agents.map((ag) => ({
+                      value: `${ag.name} / ${ag.id}`,
+                      label: `${ag.name} (${ag.id})`,
+                    })),
+                  ]}
+                  onChange={(val) =>
+                    setNewStudent((p) => ({ ...p, referredBy: val }))
+                  }
+                />
                 <div />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
-                <label className="block font-semibold text-slate-700">
-                  Community
-                  <select
-                    value={newStudent.community}
-                    onChange={(e) =>
-                      setNewStudent((p) => ({ ...p, community: e.target.value }))
-                    }
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
-                  >
-                    <option value="">Select</option>
-                    {['OC', 'BC', 'BCM', 'MBC', 'SC', 'SCA', 'ST'].map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <SearchableSelect
+                  label="Community"
+                  value={newStudent.community}
+                  placeholder="Select"
+                  options={['OC', 'BC', 'BCM', 'MBC', 'SC', 'SCA', 'ST']}
+                  onChange={(val) =>
+                    setNewStudent((p) => ({ ...p, community: val }))
+                  }
+                />
 
-                <label className="block font-semibold text-slate-700">
-                  Gender
-                  <select
-                    value={newStudent.gender}
-                    onChange={(e) =>
-                      setNewStudent((p) => ({ ...p, gender: e.target.value }))
-                    }
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
-                  >
-                    <option value="">Select</option>
-                    {['Female', 'Male', 'Other'].map((g) => (
-                      <option key={g} value={g}>
-                        {g}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <SearchableSelect
+                  label="Gender"
+                  value={newStudent.gender}
+                  placeholder="Select"
+                  options={['Female', 'Male', 'Other']}
+                  onChange={(val) =>
+                    setNewStudent((p) => ({ ...p, gender: val }))
+                  }
+                />
 
                 <label className="block font-semibold text-slate-700">
                   Date of birth
@@ -4007,7 +4166,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setAddingCounsellor(false)}
         >
           <div
-            className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
+            className="relative min-h-[70vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -4029,7 +4188,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
               Only Admin can add counsellors. They can log in under the Team role.
             </p>
 
-            <form onSubmit={handleAddCounsellor} className="mt-4 space-y-3 text-xs">
+            <form onSubmit={handleAddCounsellor} className="mt-5 space-y-4 text-xs">
               <label className="block font-semibold text-slate-700">
                 Counsellor name *
                 <input
@@ -4040,11 +4199,11 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     setNewCounsellor((p) => ({ ...p, name: e.target.value }))
                   }
                   placeholder="e.g. Meena R"
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
                 />
               </label>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block font-semibold text-slate-700">
                   Email *
                   <input
@@ -4055,7 +4214,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                       setNewCounsellor((p) => ({ ...p, email: e.target.value }))
                     }
                     placeholder="meena@vetri360.in"
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
                   />
                 </label>
 
@@ -4070,12 +4229,12 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                       setNewCounsellor((p) => ({ ...p, password: e.target.value }))
                     }
                     placeholder="••••••"
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
                   />
                 </label>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block font-semibold text-slate-700">
                   Role
                   <input
@@ -4085,7 +4244,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                       setNewCounsellor((p) => ({ ...p, role: e.target.value }))
                     }
                     placeholder="Academic Counsellor"
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
                   />
                 </label>
 
@@ -4150,7 +4309,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setViewingMentor(null)}
         >
           <div
-            className="relative w-full max-w-md rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
+            className="relative min-h-[60vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -4172,11 +4331,11 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
               {viewingMentor.mentor.name}
             </h2>
 
-            <dl className="mt-4 divide-y divide-slate-100 text-xs">
+            <dl className="mt-4 space-y-1.5 text-sm">
               {[
+                ['Email', viewingMentor.mentor.email || '—'],
                 ['Area', viewingMentor.mentor.area],
                 ['Reports To', viewingMentor.mentor.reportsTo],
-                ['Leads', viewingMentor.mentor.leads],
                 ['Admissions', viewingMentor.mentor.admissions],
                 ['Referred Students', viewingMentor.referredStudents.length],
                 ['Commission %', `${viewingMentor.mentor.commissionPct}%`],
@@ -4202,7 +4361,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setEditingMentor(null)}
         >
           <div
-            className="relative w-full max-w-md rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
+            className="relative min-h-[60vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -4221,7 +4380,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
               Edit mentor ({editingMentor.id})
             </h2>
 
-            <form onSubmit={handleSaveMentorEdit} className="mt-4 space-y-3 text-xs">
+            <form onSubmit={handleSaveMentorEdit} className="mt-5 space-y-4 text-xs">
               <label className="block font-semibold text-slate-700">
                 Mentor name *
                 <input
@@ -4231,11 +4390,11 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                   onChange={(e) =>
                     setMentorDraft((p) => ({ ...p, name: e.target.value }))
                   }
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
                 />
               </label>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block font-semibold text-slate-700">
                   Area *
                   <input
@@ -4245,7 +4404,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     onChange={(e) =>
                       setMentorDraft((p) => ({ ...p, area: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
                   />
                 </label>
 
@@ -4257,12 +4416,12 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     onChange={(e) =>
                       setMentorDraft((p) => ({ ...p, reportsTo: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
                   />
                 </label>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block font-semibold text-slate-700">
                   Commission %
                   <input
@@ -4273,7 +4432,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     onChange={(e) =>
                       setMentorDraft((p) => ({ ...p, commissionPct: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-brand-500"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
                   />
                 </label>
 
@@ -4325,7 +4484,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setDeletingMentor(null)}
         >
           <div
-            className="relative w-full max-w-md rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
+            className="relative min-h-[60vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button

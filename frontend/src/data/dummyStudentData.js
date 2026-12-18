@@ -6,7 +6,7 @@ export const DUMMY_STUDENT_REGISTER = {
   dob: '2008-05-14',
   birthTime: '09:30',
   birthPlace: 'Perambalur',
-  referredBy: 'Karthik / AG-014',
+  referredBy: 'Anitha / MN-001',
   community: 'BC',
   gender: 'Girl',
   email: 'kavya.student@vetri360.in',
@@ -38,6 +38,33 @@ export const DUMMY_LOGIN_ACCOUNTS = {
       name: 'Vetri360 Admin',
       email: 'admin@vetri360.in',
       role: 'admin',
+    },
+  },
+};
+
+export const MENTOR_LOGIN_ACCOUNTS = {
+  'anitha.mentor@vetri360.in': {
+    email: 'anitha.mentor@vetri360.in',
+    password: 'Mentor@123',
+    profile: {
+      name: 'Anitha (Mentor · MN-001)',
+      email: 'anitha.mentor@vetri360.in',
+      role: 'team',
+      isMentor: true,
+      mentorId: 'MN-001',
+      area: 'Ariyalur',
+    },
+  },
+  'ramesh.mentor@vetri360.in': {
+    email: 'ramesh.mentor@vetri360.in',
+    password: 'Mentor@123',
+    profile: {
+      name: 'Ramesh (Mentor · MN-002)',
+      email: 'ramesh.mentor@vetri360.in',
+      role: 'team',
+      isMentor: true,
+      mentorId: 'MN-002',
+      area: 'Trichy',
     },
   },
 };

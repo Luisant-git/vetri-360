@@ -584,7 +584,7 @@ export default function AdminMasterCatalogView({ activeTab, onTabChange }) {
         <h1 className="mt-1 font-display text-2xl font-extrabold text-brand-900">
           Master — {tabMeta.label}
         </h1>
-        <p className="mt-1 text-xs text-slate-600 sm:text-sm">
+        <p className="mt-1 text-sm text-slate-600">
           Create, edit, and manage courses, events, jobs, hostels, mock tests, entrance exams, scholarships, and counselling dates shown in the Student portal.
         </p>
 
@@ -597,13 +597,13 @@ export default function AdminMasterCatalogView({ activeTab, onTabChange }) {
                 key={t.id}
                 type="button"
                 onClick={() => onTabChange(t.id)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition cursor-pointer ${
                   isAct
                     ? 'bg-brand-900 text-white shadow-xs'
                     : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-brand-50'
                 }`}
               >
-                <Icon className={`h-3.5 w-3.5 ${isAct ? 'text-accent-400' : 'text-brand-600'}`} />
+                <Icon className={`h-4 w-4 ${isAct ? 'text-accent-400' : 'text-brand-600'}`} />
                 <span>{t.label}</span>
               </button>
             );
@@ -613,28 +613,28 @@ export default function AdminMasterCatalogView({ activeTab, onTabChange }) {
 
       <div className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-base font-extrabold text-brand-900">
+          <h2 className="font-display text-lg font-extrabold text-brand-900">
             {tabMeta.label} ({items.length})
           </h2>
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-accent-500 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-accent-600 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-accent-500 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-accent-600 cursor-pointer"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" />
             <span>Add {tabMeta.label.replace(/s$/, '')}</span>
           </button>
         </div>
 
         {items.length === 0 ? (
-          <p className="mt-4 text-xs text-slate-500">
+          <p className="mt-4 text-sm text-slate-500">
             No custom entries added yet. Click &ldquo;Add&rdquo; above to create one.
           </p>
         ) : (
           <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-xs">
+            <table className="w-full min-w-[640px] text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                <tr className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                   <th className="py-2.5 pr-3">#</th>
                   <th className="py-2.5 pr-3">Name / Title</th>
                   <th className="py-2.5 pr-3">Details</th>
@@ -740,7 +740,7 @@ export default function AdminMasterCatalogView({ activeTab, onTabChange }) {
           onClick={() => setViewItem(null)}
         >
           <div
-            className="relative max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
+            className="relative min-h-[65vh] max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -900,10 +900,10 @@ export default function AdminMasterCatalogView({ activeTab, onTabChange }) {
           onClick={() => setModalOpen(false)}
         >
           <div
-            className={`relative max-h-[90vh] w-full overflow-y-auto rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl ${
+            className={`relative min-h-[75vh] max-h-[92vh] w-full overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl ${
               ['college_fees', 'mocks', 'jobs'].includes(activeTab)
-                ? 'max-w-3xl'
-                : 'max-w-lg'
+                ? 'max-w-4xl'
+                : 'max-w-2xl'
             }`}
             onClick={(e) => e.stopPropagation()}
           >
@@ -916,11 +916,11 @@ export default function AdminMasterCatalogView({ activeTab, onTabChange }) {
               <X className="h-5 w-5" />
             </button>
 
-            <h3 className="font-display text-lg font-extrabold text-brand-900">
+            <h3 className="font-display text-xl font-extrabold text-brand-900">
               {editIdx != null ? 'Edit' : 'Add'} {tabMeta.label}
             </h3>
 
-            <form onSubmit={handleSave} className="mt-4 space-y-3 text-xs">
+            <form onSubmit={handleSave} className="mt-5 space-y-4 text-sm">
               {(activeTab === 'courses' || activeTab === 'events') && (
                 <>
                   <div className="grid gap-3 sm:grid-cols-4">

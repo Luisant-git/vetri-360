@@ -19,7 +19,7 @@ export default function TeamOverviewScreen({
 
   const featureCards = [
     { id: 'team', title: 'Counselling team', desc: `${counts.team ?? 3} Vetri360 counsellors handling student sessions.`, icon: 'person-circle-outline' },
-    { id: 'agents', title: 'Mentors & referrals', desc: `${counts.agents ?? 7} partner mentors · ${totalLeads} leads & ${totalAdmissions} admissions.`, icon: 'git-network-outline' },
+    { id: 'agents', title: 'Mentors & referrals', desc: `${counts.agents ?? 2} partner mentors · ${totalAdmissions} admissions.`, icon: 'git-network-outline' },
     { id: 'students', title: 'Students by group', desc: `Browse all ${studentsCount} registered students grouped by stage & course.`, icon: 'people-outline' },
     { id: 'bookings', title: 'Session bookings', desc: `${bookingsCount} counselling slot requests with live status management.`, icon: 'calendar-outline' },
     { id: 'mentorship', title: 'Mentorship batches', desc: `${counts.mentorship ?? 0} mentorship batch registrations to review.`, icon: 'school-outline' },
@@ -47,7 +47,6 @@ export default function TeamOverviewScreen({
         {[
           { label: 'Students', value: studentsCount, tab: 'students' },
           { label: 'Team & mentors', value: teamCount, tab: 'team' },
-          { label: 'Leads', value: totalLeads, tab: 'agents' },
           { label: 'Admissions', value: totalAdmissions, tab: 'agents' },
           { label: 'Bookings', value: bookingsCount, tab: 'bookings' },
         ].map((kpi) => (

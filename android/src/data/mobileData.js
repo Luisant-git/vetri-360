@@ -697,9 +697,9 @@ export const MENTORSHIP_PLANS = {
 };
 
 export const INITIAL_STUDENTS = [
-  { name: 'Ananya R', email: 'ananya@vetri360.in', educationLevel: '12th', course: 'B.E / B.Tech (Engineering)', community: 'BC', referredBy: 'Karthik R / AG-014' },
+  { name: 'Ananya R', email: 'ananya@vetri360.in', educationLevel: '12th', course: 'B.E / B.Tech (Engineering)', community: 'BC', referredBy: 'Ramesh / MN-002' },
   { name: 'Praveen K', email: 'praveen@vetri360.in', educationLevel: '10th', course: '11th — Bio-Maths (PCMB) School', community: 'MBC', referredBy: 'Admin (Direct)' },
-  { name: 'Divya M', email: 'divya@vetri360.in', educationLevel: 'Diploma', course: 'B.E / B.Tech (Lateral Entry — 2nd Year)', community: 'SC', referredBy: 'Anitha / AG-002' },
+  { name: 'Divya M', email: 'divya@vetri360.in', educationLevel: 'Diploma', course: 'B.E / B.Tech (Lateral Entry — 2nd Year)', community: 'SC', referredBy: 'Anitha / MN-001' },
 ];
 
 export const INITIAL_BOOKINGS = [
@@ -743,13 +743,8 @@ export const TEAM_MEMBERS = [
 ];
 
 export const INITIAL_MENTORS = [
-  { id: 'AG-001', name: 'Vetri360 Head Office', level: 'Master', reportsTo: '—', area: 'Perambalur', leads: 120, admissions: 34, commissionPct: 3, status: 'Active' },
-  { id: 'AG-002', name: 'Anitha', level: 'Main', reportsTo: 'Vetri360 Head Office', area: 'Ariyalur', leads: 64, admissions: 18, commissionPct: 6, status: 'Active' },
-  { id: 'AG-003', name: 'Ramesh', level: 'Main', reportsTo: 'Vetri360 Head Office', area: 'Trichy', leads: 58, admissions: 15, commissionPct: 6, status: 'Active' },
-  { id: 'AG-004', name: 'Divya', level: 'Sub', reportsTo: 'Anitha', area: 'Jayankondam', leads: 22, admissions: 6, commissionPct: 10, status: 'Active' },
-  { id: 'AG-005', name: 'Murali', level: 'Sub', reportsTo: 'Anitha', area: 'Udayarpalayam', leads: 17, admissions: 4, commissionPct: 10, status: 'Pending' },
-  { id: 'AG-006', name: 'Suresh', level: 'Sub', reportsTo: 'Ramesh', area: 'Lalgudi', leads: 19, admissions: 5, commissionPct: 10, status: 'Active' },
-  { id: 'AG-014', name: 'Karthik R', level: 'Sub', reportsTo: 'Vetri360 Head Office', area: 'Perambalur', leads: 31, admissions: 9, commissionPct: 10, status: 'Active' },
+  { id: 'MN-001', name: 'Anitha', email: 'anitha.mentor@vetri360.in', reportsTo: 'Vetri360 Head Office', area: 'Ariyalur', leads: 64, admissions: 18, commissionPct: 6, status: 'Active' },
+  { id: 'MN-002', name: 'Ramesh', email: 'ramesh.mentor@vetri360.in', reportsTo: 'Vetri360 Head Office', area: 'Trichy', leads: 58, admissions: 15, commissionPct: 6, status: 'Active' },
 ];
 
 export const INITIAL_MENTORSHIP_REGS = [

@@ -14,7 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { COLORS } from '../../theme/colors';
-import { EDUCATION_LEVELS, STAGE_COURSES } from '../../data/mobileData';
+import { EDUCATION_LEVELS, INITIAL_MENTORS, STAGE_COURSES } from '../../data/mobileData';
 import { useLanguage } from '../../i18n/LanguageContext';
 import BrandLogo from '../../components/BrandLogo';
 import SelectField from '../../components/SelectModal';
@@ -60,6 +60,7 @@ export default function AuthScreen({ onSignIn }) {
   const [showTimePicker, setShowTimePicker] = useState(false);
 
   const [birthPlace, setBirthPlace] = useState('');
+  const [referredBy, setReferredBy] = useState('Admin (Direct)');
   const [error, setError] = useState('');
 
   // Jelly spring animation for centered Student / Team segmented pill
@@ -120,11 +121,20 @@ export default function AuthScreen({ onSignIn }) {
       return;
     }
 
+    const matchedMentor =
+      role === 'team'
+        ? INITIAL_MENTORS.find((m) => m.email?.toLowerCase() === trimmedEmail)
+        : null;
+
     onSignIn({
       role,
+      isMentor: Boolean(matchedMentor),
+      mentorId: matchedMentor?.id,
       name:
         role === 'team'
-          ? 'Aravind S (Counsellor)'
+          ? matchedMentor
+            ? `${matchedMentor.name} (Mentor · ${matchedMentor.id})`
+            : 'Aravind S (Counsellor)'
           : name.trim() || trimmedEmail.split('@')[0],
       email: trimmedEmail,
       educationLevel: role === 'student' ? educationLevel : undefined,
@@ -134,7 +144,7 @@ export default function AuthScreen({ onSignIn }) {
       dob: role === 'student' ? dob : undefined,
       birthTime: role === 'student' ? birthTime : undefined,
       birthPlace: role === 'student' ? birthPlace.trim() : undefined,
-      referredBy: 'Admin (Direct)',
+      referredBy: role === 'student' ? referredBy || 'Admin (Direct)' : 'Admin (Direct)',
     });
   };
 
@@ -382,6 +392,20 @@ export default function AuthScreen({ onSignIn }) {
                     />
                   </View>
                 </View>
+
+                <SelectField
+                  label="Referred by"
+                  value={referredBy}
+                  options={[
+                    'Admin (Direct)',
+                    ...INITIAL_MENTORS.map((m) => ({
+                      value: `${m.name} / ${m.id}`,
+                      label: `${m.name} (${m.id})`,
+                    })),
+                  ]}
+                  placeholder="Admin (Direct)"
+                  onSelect={(val) => setReferredBy(val || 'Admin (Direct)')}
+                />
               </View>
 
               <View style={styles.astroSection}>

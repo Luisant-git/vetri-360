@@ -71,6 +71,7 @@ export default function TeamApp({ user, onSignOut }) {
   const [eduLevel, setEduLevel] = useState('12th');
   const [course, setCourse] = useState(STAGE_COURSES['12th'][0]);
   const [community, setCommunity] = useState('BC');
+  const [referredBy, setReferredBy] = useState('Admin (Direct)');
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -124,7 +125,7 @@ export default function TeamApp({ user, onSignOut }) {
         educationLevel: eduLevel,
         course,
         community,
-        referredBy: user?.role === 'admin' ? 'Admin (Direct)' : `${user?.name || 'Team'} (Direct)`,
+        referredBy,
       },
       ...prev,
     ]);
@@ -192,7 +193,13 @@ export default function TeamApp({ user, onSignOut }) {
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
       <AppHeader
-        eyebrow={user?.role === 'admin' ? t('adminConsole') : t('mentorCounsellor')}
+        eyebrow={
+          user?.role === 'admin'
+            ? t('adminConsole')
+            : user?.isMentor
+              ? `MENTOR · ${user.mentorId}`
+              : t('mentorCounsellor')
+        }
         title={user?.name || t('teamPortal')}
         onSignOut={onSignOut}
         onOpenMenu={() => setSidebarOpen(true)}
@@ -226,7 +233,7 @@ export default function TeamApp({ user, onSignOut }) {
             />
           )}
           {tab === 'team' && <TeamCounsellingScreen bookings={bookings} />}
-          {tab === 'agents' && <TeamMentorsScreen />}
+          {tab === 'agents' && <TeamMentorsScreen students={students} />}
           {tab === 'bookings' && (
             <TeamBookingsScreen bookings={bookings} onUpdateStatus={handleUpdateBookingStatus} />
           )}
@@ -334,6 +341,20 @@ export default function TeamApp({ user, onSignOut }) {
                 onSelect={setCommunity}
               />
 
+              <SelectField
+                label="Under Admin / Mentor"
+                value={referredBy}
+                options={[
+                  'Admin (Direct)',
+                  ...INITIAL_MENTORS.map((m) => ({
+                    value: `${m.name} / ${m.id}`,
+                    label: `${m.name} (${m.id})`,
+                  })),
+                ]}
+                icon="git-network-outline"
+                onSelect={setReferredBy}
+              />
+
               <View style={styles.modalActions}>
                 <Pressable onPress={() => setCreateModal(false)} style={styles.cancelBtn}>
                   <Text style={styles.cancelText}>{t('cancel')}</Text>
@@ -356,7 +377,7 @@ const styles = StyleSheet.create({
   scrollBody: { padding: 16, paddingBottom: 32 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'flex-end' },
   modalScroll: { flexGrow: 1, justifyContent: 'flex-end' },
-  modalCard: { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, gap: 8 },
+  modalCard: { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 22, gap: 8, minHeight: '78%' },
   modalTitle: { fontSize: 17, fontWeight: '800', color: COLORS.brand950, marginBottom: 4 },
   modalLabel: { fontSize: 12, fontWeight: '700', color: COLORS.textMuted, marginTop: 4 },
   input: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: COLORS.text, backgroundColor: COLORS.bg },

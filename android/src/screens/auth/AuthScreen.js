@@ -589,7 +589,6 @@ const styles = StyleSheet.create({
   },
   loginSheetContent: {
     flexGrow: 1,
-    justifyContent: 'center',
     paddingHorizontal: 22,
     paddingTop: 24,
     paddingBottom: 28,

@@ -21,7 +21,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import SelectField from '../../components/SelectModal';
 
 const COMMUNITIES = ['OC', 'BC', 'BCM', 'MBC', 'SC', 'SCA', 'ST'];
-const GENDERS = ['Girl', 'Boy'];
+const GENDERS = ['Male', 'Female', 'Others'];
 
 function getTimeGreeting(t) {
   const hour = new Date().getHours();

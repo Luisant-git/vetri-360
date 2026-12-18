@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Image,
-  KeyboardAvoidingView,
+  Keyboard,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../theme/colors';
 
 const HERO_ROBOT = require('../../assets/hero-chibi-robot.png');
@@ -37,6 +37,7 @@ function getQuickReply(text) {
 }
 
 export default function FloatingAiButton({ user, onOpenFullView, hidden = false }) {
+  const insets = useSafeAreaInsets();
   const userName = (user?.name || '').trim();
   const greetingText = userName
     ? `Hello ${userName}! How can I help you today?`
@@ -46,10 +47,24 @@ export default function FloatingAiButton({ user, onOpenFullView, hidden = false 
   const [greetingVisible, setGreetingVisible] = useState(true);
   const [typedLength, setTypedLength] = useState(0);
   const [input, setInput] = useState('');
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [messages, setMessages] = useState([
     { role: 'bot', text: greetingText },
   ]);
   const scrollRef = useRef(null);
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', (e) => {
+      setKeyboardHeight(e.endCoordinates?.height || 280);
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (!greetingVisible || chatOpen || hidden) return undefined;
@@ -94,7 +109,10 @@ export default function FloatingAiButton({ user, onOpenFullView, hidden = false 
 
   return (
     <>
-      <View pointerEvents="box-none" style={styles.stickyWrap}>
+      <View
+        pointerEvents="box-none"
+        style={[styles.stickyWrap, { bottom: Math.max(insets.bottom, 10) + 64 }]}
+      >
         {!chatOpen && greetingVisible ? (
           <View style={styles.bubbleWrap}>
             <View style={styles.bubbleRow}>
@@ -103,10 +121,10 @@ export default function FloatingAiButton({ user, onOpenFullView, hidden = false 
                   setGreetingVisible(false);
                   setChatOpen(true);
                 }}
-                style={{ flex: 1 }}
+                style={styles.bubbleTextBtn}
               >
                 <Text style={styles.bubbleText}>
-                  {greetingText.slice(0, typedLength)}
+                  {greetingText.slice(0, typedLength) || greetingText}
                 </Text>
               </Pressable>
               <Pressable
@@ -146,9 +164,11 @@ export default function FloatingAiButton({ user, onOpenFullView, hidden = false 
         animationType="fade"
         onRequestClose={() => setChatOpen(false)}
       >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalBackdrop}
+        <View
+          style={[
+            styles.modalBackdrop,
+            { paddingBottom: keyboardHeight > 0 ? keyboardHeight + 10 : 88 },
+          ]}
         >
           <View style={styles.chatCard}>
             <View style={styles.chatHeader}>
@@ -241,7 +261,7 @@ export default function FloatingAiButton({ user, onOpenFullView, hidden = false 
               </Pressable>
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
     </>
   );
@@ -251,12 +271,13 @@ const styles = StyleSheet.create({
   stickyWrap: {
     position: 'absolute',
     right: 16,
-    bottom: 74,
+    bottom: 72,
     alignItems: 'flex-end',
     zIndex: 50,
   },
   bubbleWrap: {
-    maxWidth: 230,
+    minWidth: 195,
+    maxWidth: 255,
     backgroundColor: COLORS.white,
     borderRadius: 16,
     borderWidth: 1,
@@ -273,7 +294,11 @@ const styles = StyleSheet.create({
   bubbleRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
+    justifyContent: 'space-between',
     gap: 8,
+  },
+  bubbleTextBtn: {
+    flexShrink: 1,
   },
   bubbleText: {
     fontSize: 12,

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import SelectField from '../../components/SelectModal';
 import StatusBadge from '../../components/StatusBadge';
 import { TEAM_MEMBERS } from '../../data/mobileData';
 import { COLORS } from '../../theme/colors';
@@ -58,46 +59,54 @@ export default function TeamCounsellingScreen({ bookings = [] }) {
         ) : null}
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-        {AREAS.map((area) => (
-          <Pressable
-            key={area}
-            onPress={() => setAreaFilter(area)}
-            style={[styles.chip, areaFilter === area && styles.chipActive]}
-          >
-            <Text style={[styles.chipText, areaFilter === area && styles.chipTextActive]}>
-              {area === 'All' ? 'All areas' : area}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <SelectField
+        value={areaFilter}
+        placeholder="All areas"
+        options={AREAS.map((area) => ({
+          value: area,
+          label: area === 'All' ? 'All areas' : area,
+        }))}
+        onSelect={(val) => setAreaFilter(val || 'All')}
+      />
 
-      <Text style={styles.countText}>Counselling team ({filteredMembers.length})</Text>
+      <View style={styles.tableCard}>
+        <Text style={styles.tableTitle}>Counselling team ({filteredMembers.length})</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={true}>
+          <View style={styles.tableInner}>
+            <View style={styles.thead}>
+              <Text style={[styles.th, { width: 32 }]}>#</Text>
+              <Text style={[styles.th, { width: 120 }]}>COUNSELLOR</Text>
+              <Text style={[styles.th, { width: 145 }]}>ROLE</Text>
+              <Text style={[styles.th, { width: 95 }]}>AREA</Text>
+              <Text style={[styles.th, { width: 165 }]}>EMAIL</Text>
+              <Text style={[styles.th, { width: 85 }]}>STATUS</Text>
+              <Text style={[styles.th, { width: 85, textAlign: 'center' }]}>SESSIONS</Text>
+            </View>
 
-      {filteredMembers.map((m, idx) => {
-        const count = getSessions(m).length;
-        return (
-          <View key={m.id} style={styles.card}>
-            <View style={styles.rowBetween}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.idxText}>#{idx + 1} · {m.id}</Text>
-                <Text style={styles.name}>{m.name}</Text>
-                <Text style={styles.role}>{m.role}</Text>
-              </View>
-              <StatusBadge status={m.status} />
-            </View>
-            <Text style={styles.spec}>{m.specialisation}</Text>
-            <View style={styles.metaRow}>
-              <Text style={styles.metaText}>Area: {m.area}</Text>
-              <Text style={styles.metaText}>{m.email}</Text>
-            </View>
-            <Pressable onPress={() => setSelectedMember(m)} style={styles.sessionsBtn}>
-              <Ionicons name="eye-outline" size={14} color={COLORS.brand800} />
-              <Text style={styles.sessionsBtnText}>Sessions ({count})</Text>
-            </Pressable>
+            {filteredMembers.map((m, idx) => {
+              const count = getSessions(m).length;
+              return (
+                <View key={m.id} style={styles.tr}>
+                  <Text style={[styles.tdMuted, { width: 32 }]}>{idx + 1}</Text>
+                  <Text style={[styles.tdBold, { width: 120 }]}>{m.name}</Text>
+                  <Text style={[styles.tdText, { width: 145 }]}>{m.role}</Text>
+                  <Text style={[styles.tdText, { width: 95 }]}>{m.area}</Text>
+                  <Text style={[styles.tdMuted, { width: 165 }]} numberOfLines={1}>{m.email}</Text>
+                  <View style={{ width: 85, alignItems: 'flex-start' }}>
+                    <StatusBadge status={m.status} />
+                  </View>
+                  <View style={{ width: 85, alignItems: 'center' }}>
+                    <Pressable onPress={() => setSelectedMember(m)} style={styles.sessionsBtn}>
+                      <Ionicons name="eye-outline" size={14} color={COLORS.brand800} />
+                      <Text style={styles.sessionsBtnText}>{count}</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              );
+            })}
           </View>
-        );
-      })}
+        </ScrollView>
+      </View>
 
       <Modal
         visible={Boolean(selectedMember)}
@@ -176,8 +185,7 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: COLORS.brand900, borderColor: COLORS.brand900 },
   chipText: { fontSize: 12, fontWeight: '700', color: COLORS.textMuted },
   chipTextActive: { color: COLORS.white },
-  countText: { fontSize: 14, fontWeight: '800', color: COLORS.brand950 },
-  card: {
+  tableCard: {
     backgroundColor: COLORS.white,
     borderRadius: 18,
     padding: 14,
@@ -185,35 +193,42 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     ...COLORS.cardShadow,
   },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
-  idxText: { fontSize: 10.5, fontWeight: '700', color: COLORS.textLight },
-  name: { fontSize: 15, fontWeight: '800', color: COLORS.brand900, marginTop: 2 },
-  role: { fontSize: 12, fontWeight: '700', color: COLORS.accent600, marginTop: 2 },
-  spec: { fontSize: 12, color: COLORS.text, marginTop: 8, lineHeight: 17 },
-  metaRow: {
+  tableTitle: { fontSize: 16, fontWeight: '800', color: COLORS.brand950, marginBottom: 10 },
+  tableInner: { minWidth: 727 },
+  thead: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 8,
-    paddingTop: 8,
+    alignItems: 'center',
+    backgroundColor: COLORS.brand50,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+  },
+  th: { fontSize: 10.5, fontWeight: '800', color: COLORS.textMuted, letterSpacing: 0.5 },
+  tr: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 12,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
-    gap: 8,
   },
-  metaText: { fontSize: 11.5, color: COLORS.textMuted },
+  tdBold: { fontSize: 12.5, fontWeight: '800', color: COLORS.brand900, paddingRight: 8 },
+  tdText: { fontSize: 12, fontWeight: '500', color: COLORS.text, paddingRight: 8 },
+  tdMuted: { fontSize: 11.5, color: COLORS.textMuted, paddingRight: 8 },
   sessionsBtn: {
-    marginTop: 10,
-    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: COLORS.brand50,
-    borderWidth: 1,
-    borderColor: COLORS.brand100,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    backgroundColor: COLORS.white,
+    borderWidth: 1.5,
+    borderColor: COLORS.brand700 || COLORS.brand800,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
   },
-  sessionsBtnText: { fontSize: 11.5, fontWeight: '700', color: COLORS.brand800 },
+  sessionsBtnText: { fontSize: 12, fontWeight: '800', color: COLORS.brand900 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+  metaText: { fontSize: 11.5, color: COLORS.textMuted },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.55)',

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import SelectField from '../../components/SelectModal';
 import { INITIAL_MENTORS } from '../../data/mobileData';
@@ -13,6 +13,7 @@ export default function TeamStudentsScreen({ students, isAdmin = false, onOpenCr
   const [query, setQuery] = useState('');
   const [stageFilter, setStageFilter] = useState('All');
   const [referredByFilter, setReferredByFilter] = useState('All');
+  const [selectedStudent, setSelectedStudent] = useState(null);
 
   const filtered = students.filter((s) => {
     const matchStage = stageFilter === 'All' || s.educationLevel === stageFilter;
@@ -47,48 +48,106 @@ export default function TeamStudentsScreen({ students, isAdmin = false, onOpenCr
         ) : null}
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-        {STAGES.map((st) => (
-          <Pressable
-            key={st}
-            onPress={() => setStageFilter(st)}
-            style={[styles.chip, stageFilter === st && styles.chipActive]}
-          >
-            <Text style={[styles.chipText, stageFilter === st && styles.chipTextActive]}>
-              {st === 'All' ? t('all') : st}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <View style={styles.filterDropdownRow}>
+        <View style={{ flex: 1 }}>
+          <SelectField
+            value={stageFilter}
+            placeholder={t('all')}
+            options={STAGES.map((st) => ({
+              value: st,
+              label: st === 'All' ? t('all') : st,
+            }))}
+            onSelect={(val) => setStageFilter(val || 'All')}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <SelectField
+            value={referredByFilter}
+            placeholder="All referrers"
+            options={[
+              { value: 'All', label: 'All referrers' },
+              { value: 'Admin (Direct)', label: 'Admin (Direct)' },
+              ...INITIAL_MENTORS.map((m) => ({
+                value: `${m.name} / ${m.id}`,
+                label: `${m.name} (${m.id})`,
+              })),
+            ]}
+            onSelect={(val) => setReferredByFilter(val || 'All')}
+          />
+        </View>
+      </View>
 
-      <SelectField
-        value={referredByFilter}
-        placeholder="All referrers"
-        options={[
-          { value: 'All', label: 'All referrers' },
-          { value: 'Admin (Direct)', label: 'Admin (Direct)' },
-          ...INITIAL_MENTORS.map((m) => ({
-            value: `${m.name} / ${m.id}`,
-            label: `${m.name} (${m.id})`,
-          })),
-        ]}
-        onSelect={(val) => setReferredByFilter(val || 'All')}
-      />
+      <View style={styles.tableCard}>
+        <Text style={styles.tableTitle}>Registered students ({filtered.length})</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={true}>
+          <View style={styles.tableInner}>
+            <View style={styles.thead}>
+              <Text style={[styles.th, { width: 32 }]}>#</Text>
+              <Text style={[styles.th, { width: 120 }]}>STUDENT</Text>
+              <Text style={[styles.th, { width: 70 }]}>STAGE</Text>
+              <Text style={[styles.th, { width: 185 }]}>COURSE</Text>
+              <Text style={[styles.th, { width: 85 }]}>COMMUNITY</Text>
+              <Text style={[styles.th, { width: 135 }]}>REFERRED BY</Text>
+              <Text style={[styles.th, { width: 65, textAlign: 'center' }]}>VIEW</Text>
+            </View>
 
-      {filtered.map((s) => (
-        <View key={s.email} style={styles.card}>
-          <View style={styles.rowBetween}>
-            <Text style={styles.name}>{s.name}</Text>
-            <Text style={styles.stageBadge}>{s.educationLevel}</Text>
+            {filtered.map((s, idx) => (
+              <View key={s.email} style={styles.tr}>
+                <Text style={[styles.tdMuted, { width: 32 }]}>{idx + 1}</Text>
+                <View style={{ width: 120, paddingRight: 8 }}>
+                  <Text style={styles.tdBold}>{s.name}</Text>
+                  <Text style={styles.tdSub} numberOfLines={1}>{s.email}</Text>
+                </View>
+                <View style={{ width: 70, alignItems: 'flex-start' }}>
+                  <Text style={styles.stageBadge}>{s.educationLevel}</Text>
+                </View>
+                <Text style={[styles.tdText, { width: 185 }]} numberOfLines={2}>{s.course}</Text>
+                <Text style={[styles.tdText, { width: 85 }]}>{s.community}</Text>
+                <Text style={[styles.tdMuted, { width: 135 }]} numberOfLines={1}>{s.referredBy}</Text>
+                <View style={{ width: 65, alignItems: 'center' }}>
+                  <Pressable onPress={() => setSelectedStudent(s)} style={styles.viewBtn}>
+                    <Ionicons name="eye-outline" size={15} color={COLORS.brand800} />
+                  </Pressable>
+                </View>
+              </View>
+            ))}
           </View>
-          <Text style={styles.email}>{s.email}</Text>
-          <Text style={styles.course}>{s.course}</Text>
-          <View style={styles.metaRow}>
-            <Text style={styles.metaText}>{t('communityLabel')}: {s.community}</Text>
-            <Text style={styles.metaText}>{t('refLabel')}: {s.referredBy}</Text>
+        </ScrollView>
+      </View>
+
+      <Modal
+        visible={Boolean(selectedStudent)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSelectedStudent(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.eyebrowText}>STUDENT FULL DETAILS</Text>
+              <Pressable onPress={() => setSelectedStudent(null)}>
+                <Ionicons name="close" size={20} color={COLORS.textMuted} />
+              </Pressable>
+            </View>
+            <Text style={styles.modalTitle}>{selectedStudent?.name}</Text>
+            <Text style={styles.tdSub}>{selectedStudent?.email}</Text>
+
+            <View style={styles.detailList}>
+              {[
+                ['Education level', selectedStudent?.educationLevel],
+                ['Interested course', selectedStudent?.course],
+                ['Community', selectedStudent?.community],
+                ['Referred by', selectedStudent?.referredBy],
+              ].map(([k, v]) => (
+                <View key={k} style={styles.detailRow}>
+                  <Text style={styles.detailKey}>{k}</Text>
+                  <Text style={styles.detailVal}>{v || '—'}</Text>
+                </View>
+              ))}
+            </View>
           </View>
         </View>
-      ))}
+      </Modal>
     </View>
   );
 }
@@ -109,19 +168,70 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   searchInput: { flex: 1, fontSize: 13, color: COLORS.text, padding: 0 },
-  filterRow: { gap: 8 },
+  filterDropdownRow: { flexDirection: 'row', gap: 10 },
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
   chipActive: { backgroundColor: COLORS.brand900, borderColor: COLORS.brand900 },
   chipText: { fontSize: 12, fontWeight: '700', color: COLORS.textMuted },
   chipTextActive: { color: COLORS.white },
   addBtn: { backgroundColor: COLORS.accent500, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11 },
   addBtnText: { color: COLORS.white, fontSize: 12, fontWeight: '800' },
-  card: { backgroundColor: COLORS.white, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: COLORS.border },
+  tableCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 18,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    ...COLORS.cardShadow,
+  },
+  tableTitle: { fontSize: 16, fontWeight: '800', color: COLORS.brand950, marginBottom: 10 },
+  tableInner: { minWidth: 692 },
+  thead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.brand50,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+  },
+  th: { fontSize: 10.5, fontWeight: '800', color: COLORS.textMuted, letterSpacing: 0.5 },
+  tr: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  tdBold: { fontSize: 12.5, fontWeight: '800', color: COLORS.brand900 },
+  tdSub: { fontSize: 11, color: COLORS.textMuted, marginTop: 1 },
+  tdText: { fontSize: 12, fontWeight: '500', color: COLORS.text, paddingRight: 8 },
+  tdMuted: { fontSize: 11.5, color: COLORS.textMuted, paddingRight: 8 },
+  stageBadge: { fontSize: 10.5, fontWeight: '800', color: COLORS.brand800, backgroundColor: COLORS.brand50, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, overflow: 'hidden' },
+  viewBtn: {
+    borderWidth: 1.5,
+    borderColor: COLORS.brand700 || COLORS.brand800,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  name: { fontSize: 14, fontWeight: '800', color: COLORS.brand950 },
-  stageBadge: { fontSize: 11, fontWeight: '800', color: COLORS.brand800, backgroundColor: COLORS.brand50, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
-  email: { fontSize: 12, color: COLORS.textMuted, marginTop: 2 },
-  course: { fontSize: 13, fontWeight: '700', color: COLORS.text, marginTop: 6 },
-  metaRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: COLORS.border },
-  metaText: { fontSize: 11, fontWeight: '600', color: COLORS.textMuted },
+  eyebrowText: { fontSize: 10.5, fontWeight: '800', color: COLORS.accent600, letterSpacing: 0.7 },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    justifyContent: 'center',
+    padding: 16,
+  },
+  modalCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  modalTitle: { fontSize: 17, fontWeight: '800', color: COLORS.brand900, marginTop: 4 },
+  detailList: { marginTop: 14, gap: 10 },
+  detailRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
+  detailKey: { fontSize: 12.5, fontWeight: '600', color: COLORS.textMuted },
+  detailVal: { flex: 1, textAlign: 'right', fontSize: 12.5, fontWeight: '800', color: COLORS.brand900 },
 });

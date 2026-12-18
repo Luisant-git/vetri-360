@@ -20,7 +20,7 @@ import BrandLogo from '../../components/BrandLogo';
 import SelectField from '../../components/SelectModal';
 
 const COMMUNITIES = ['OC', 'BC', 'BCM', 'MBC', 'SC', 'SCA', 'ST'];
-const GENDERS = ['Girl', 'Boy'];
+const GENDERS = ['Male', 'Female', 'Others'];
 
 function formatDate(d) {
   const dd = String(d.getDate()).padStart(2, '0');
@@ -60,12 +60,13 @@ export default function AuthScreen({ onSignIn }) {
   const [showTimePicker, setShowTimePicker] = useState(false);
 
   const [birthPlace, setBirthPlace] = useState('');
-  const [referredBy, setReferredBy] = useState('Admin (Direct)');
   const [error, setError] = useState('');
 
   // Jelly spring animation for centered Student / Team segmented pill
   const [trackWidth, setTrackWidth] = useState(0);
   const slideAnim = useRef(new Animated.Value(0)).current;
+  const modeAnim = useRef(new Animated.Value(1)).current;
+  const modeSlide = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     Animated.spring(slideAnim, {
@@ -75,6 +76,24 @@ export default function AuthScreen({ onSignIn }) {
       useNativeDriver: true,
     }).start();
   }, [role, slideAnim]);
+
+  useEffect(() => {
+    modeAnim.setValue(0.2);
+    modeSlide.setValue(22);
+    Animated.parallel([
+      Animated.timing(modeAnim, {
+        toValue: 1,
+        duration: 240,
+        useNativeDriver: true,
+      }),
+      Animated.spring(modeSlide, {
+        toValue: 0,
+        tension: 65,
+        friction: 8,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [mode, modeAnim, modeSlide]);
 
   const pillWidth = trackWidth > 8 ? (trackWidth - 8) / 2 : 0;
   const pillTranslateX = slideAnim.interpolate({
@@ -95,7 +114,7 @@ export default function AuthScreen({ onSignIn }) {
       setEducationLevel('10th');
       setCourse(STAGE_COURSES['10th'][0]);
       setCommunity('BC');
-      setGender('Girl');
+      setGender('Female');
       setDob('14/05/2009');
       setBirthTime('08:30 AM');
       setBirthPlace('Perambalur');
@@ -144,50 +163,63 @@ export default function AuthScreen({ onSignIn }) {
       dob: role === 'student' ? dob : undefined,
       birthTime: role === 'student' ? birthTime : undefined,
       birthPlace: role === 'student' ? birthPlace.trim() : undefined,
-      referredBy: role === 'student' ? referredBy || 'Admin (Direct)' : 'Admin (Direct)',
+      referredBy: 'Admin (Direct)',
     });
   };
 
   const isRegister = mode === 'register';
 
   return (
-    <SafeAreaView style={[styles.root, isRegister && { backgroundColor: COLORS.brand950 }]} edges={['top']}>
+    <SafeAreaView style={[styles.root, { backgroundColor: COLORS.brand950 }]} edges={['top']}>
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        style={{ flex: 1, backgroundColor: COLORS.brand950 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        <Animated.View
+          style={{
+            flex: 1,
+            opacity: modeAnim,
+            transform: [{ translateY: modeSlide }],
+          }}
+        >
         {!isRegister ? (
-          <ScrollView
-            style={styles.loginScroll}
-            contentContainerStyle={styles.loginContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {/* Clean Minimal Top Bar */}
-            <View style={styles.cleanTopBar}>
-              <BrandLogo dark={false} size="md" />
-              <Pressable onPress={toggleLang} style={styles.langSwitchPill}>
-                <Text style={[styles.langCode, lang === 'en' && styles.langCodeActive]}>EN</Text>
-                <Text style={styles.langSep}>/</Text>
-                <Text style={[styles.langCode, lang === 'ta' && styles.langCodeActive]}>தமிழ்</Text>
-              </Pressable>
+          <View style={styles.loginShell}>
+            {/* Top Navy Hero Section */}
+            <View style={styles.loginTopHero}>
+              <View style={styles.topLangRow}>
+                <Pressable onPress={toggleLang} style={styles.navyLangPill}>
+                  <Ionicons name="globe-outline" size={14} color={COLORS.white} />
+                  <Text style={[styles.navyLangCode, lang === 'en' && styles.navyLangCodeActive]}>EN</Text>
+                  <Text style={styles.navyLangSep}>/</Text>
+                  <Text style={[styles.navyLangCode, lang === 'ta' && styles.navyLangCodeActive]}>தமிழ்</Text>
+                </Pressable>
+              </View>
+              <View style={styles.heroLogoCenter}>
+                <BrandLogo dark size="lg" />
+                <Text style={styles.heroTagline}>
+                  {lang === 'ta'
+                    ? 'தமிழ்நாடு கல்வி & தொழில் வழிகாட்டி'
+                    : 'Tamil Nadu Career & Admission Guidance'}
+                </Text>
+              </View>
             </View>
 
-            {/* Editorial Welcome Heading */}
-            <View style={styles.welcomeBlock}>
-              <Text style={styles.welcomeTitle}>
-                {lang === 'ta' ? 'வெற்றி360-க்கு நல்வரவு' : 'Welcome back'}
-              </Text>
-              <Text style={styles.welcomeSub}>
-                {lang === 'ta'
-                  ? 'தொடர உங்கள் கணக்கில் உள்நுழையவும்'
-                  : 'Sign in to continue to your Vetri360 workspace'}
-              </Text>
-            </View>
+            {/* Full-Width White Bottom Sheet */}
+            <ScrollView
+              style={styles.loginSheet}
+              contentContainerStyle={styles.loginSheetContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <View>
+                <View style={styles.cardHeaderCenter}>
+                  <Text style={styles.cardWelcomeTitle}>
+                    {lang === 'ta' ? 'வெற்றி360-க்கு நல்வரவு' : 'Welcome back'}
+                  </Text>
+                  <View style={styles.heroAccentLine} />
+                </View>
 
-            {/* Crisp Elevated Auth Card */}
-            <View style={styles.proCard}>
-              {/* Centered Jelly-Spring Student / Team Switcher */}
+                {/* Centered Jelly-Spring Student / Team Switcher */}
               <View
                 style={styles.jellyTrack}
                 onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
@@ -296,8 +328,9 @@ export default function AuthScreen({ onSignIn }) {
                   <Text style={styles.createLinkBold}>{t('createStudentAccount')}</Text>
                 </Text>
               </Pressable>
-            </View>
-          </ScrollView>
+              </View>
+            </ScrollView>
+          </View>
         ) : (
           <View style={styles.registerShell}>
             {/* Top Indigo Strip */}
@@ -392,20 +425,6 @@ export default function AuthScreen({ onSignIn }) {
                     />
                   </View>
                 </View>
-
-                <SelectField
-                  label="Referred by"
-                  value={referredBy}
-                  options={[
-                    'Admin (Direct)',
-                    ...INITIAL_MENTORS.map((m) => ({
-                      value: `${m.name} / ${m.id}`,
-                      label: `${m.name} (${m.id})`,
-                    })),
-                  ]}
-                  placeholder="Admin (Direct)"
-                  onSelect={(val) => setReferredBy(val || 'Admin (Direct)')}
-                />
               </View>
 
               <View style={styles.astroSection}>
@@ -502,6 +521,7 @@ export default function AuthScreen({ onSignIn }) {
             </ScrollView>
           </View>
         )}
+        </Animated.View>
       </KeyboardAvoidingView>
 
       {showDobPicker && (
@@ -541,28 +561,116 @@ export default function AuthScreen({ onSignIn }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.bg },
 
-  /* Clean Professional Editorial Login */
-  loginScroll: { flex: 1, backgroundColor: COLORS.bg },
-  loginContent: { flexGrow: 1, backgroundColor: COLORS.bg, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 36, justifyContent: 'center' },
-  cleanTopBar: {
+  /* Two-Tone Navy Top + Full-Width White Bottom Sheet */
+  loginShell: { flex: 1, backgroundColor: COLORS.brand950 },
+  loginTopHero: {
+    backgroundColor: COLORS.brand950,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 38,
+  },
+  heroLogoCenter: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 18,
+    gap: 8,
+  },
+  heroTagline: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: '#c7d2fe',
+    letterSpacing: 0.2,
+  },
+  loginSheet: {
+    flex: 1,
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+  },
+  loginSheetContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 22,
+    paddingTop: 24,
+    paddingBottom: 28,
+  },
+  topLangRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginBottom: 8,
+  },
+  navyLangPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 28,
+    gap: 5,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  navyLangCode: { fontSize: 11.5, fontWeight: '700', color: '#c7d2fe' },
+  navyLangCodeActive: { color: COLORS.white, fontWeight: '800' },
+  navyLangSep: { fontSize: 11, color: 'rgba(255,255,255,0.35)' },
+  centerLoginWrap: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  cardHeaderCenter: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 18,
+    gap: 8,
+  },
+  cardWelcomeTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: COLORS.brand950,
+    letterSpacing: -0.3,
   },
   welcomeBlock: {
-    marginBottom: 20,
+    alignItems: 'center',
+    marginBottom: 22,
+    paddingHorizontal: 8,
+  },
+  topPortalPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: COLORS.brand50,
+    borderWidth: 1,
+    borderColor: COLORS.brand100,
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    marginBottom: 12,
+  },
+  topPortalText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: COLORS.brand800,
+    letterSpacing: 0.8,
   },
   welcomeTitle: {
     fontSize: 27,
     fontWeight: '800',
     color: COLORS.brand950,
     letterSpacing: -0.4,
+    textAlign: 'center',
+  },
+  heroAccentLine: {
+    width: 36,
+    height: 3.5,
+    borderRadius: 2,
+    backgroundColor: COLORS.accent500,
+    marginTop: -2,
+    marginBottom: 2,
   },
   welcomeSub: {
     fontSize: 13.5,
     color: COLORS.textMuted,
-    marginTop: 5,
+    textAlign: 'center',
   },
   proCard: {
     backgroundColor: COLORS.white,
@@ -571,10 +679,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     shadowColor: '#0f172a',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 6,
   },
   proCtaBtn: {
     marginTop: 20,

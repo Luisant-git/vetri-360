@@ -36,7 +36,12 @@ export default function SidebarDrawer({
   }, [visible, slideAnim]);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="none"
+      onRequestClose={onClose}
+    >
       <View style={styles.overlay}>
         <Pressable style={styles.backdrop} onPress={onClose} />
 
@@ -46,14 +51,16 @@ export default function SidebarDrawer({
             { transform: [{ translateX: slideAnim }] },
           ]}
         >
-          <SafeAreaView style={styles.drawerSafe} edges={['top', 'bottom']}>
+          <SafeAreaView style={styles.drawerSafe} edges={['top']}>
             <View style={styles.drawerHeader}>
               <BrandLogo dark size="md" />
               <Pressable onPress={onClose} style={styles.closeBtn}>
                 <Ionicons name="close" size={20} color={COLORS.white} />
               </Pressable>
             </View>
+          </SafeAreaView>
 
+          <SafeAreaView style={styles.drawerBody} edges={['bottom']}>
             <View style={styles.userCard}>
               <View style={styles.userAvatar}>
                 <Ionicons name="person" size={18} color={COLORS.white} />
@@ -87,7 +94,7 @@ export default function SidebarDrawer({
                     <Ionicons
                       name={item.icon}
                       size={18}
-                      color={active ? COLORS.accent500 : '#cbd5e1'}
+                      color={active ? COLORS.accent500 : COLORS.brand700 || '#475569'}
                     />
                     <Text
                       style={[styles.menuText, active && styles.menuTextActive]}
@@ -113,35 +120,36 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
   },
   drawer: {
     width: 280,
     height: '100%',
-    backgroundColor: COLORS.brand950,
+    backgroundColor: COLORS.white,
     shadowColor: '#000',
     shadowOffset: { width: 4, height: 0 },
-    shadowOpacity: 0.28,
-    shadowRadius: 16,
-    elevation: 12,
+    shadowOpacity: 0.2,
+    shadowRadius: 14,
+    elevation: 14,
   },
   drawerSafe: {
-    flex: 1,
+    backgroundColor: COLORS.brand950,
   },
   drawerHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 18,
-    paddingTop: 10,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.08)',
+    paddingVertical: 14,
   },
   closeBtn: {
     padding: 6,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(255,255,255,0.12)',
+  },
+  drawerBody: {
+    flex: 1,
+    backgroundColor: COLORS.white,
   },
   userCard: {
     flexDirection: 'row',
@@ -152,7 +160,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     padding: 12,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: COLORS.brand50,
+    borderWidth: 1,
+    borderColor: COLORS.brand100,
   },
   userAvatar: {
     width: 36,
@@ -162,8 +172,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  userName: { fontSize: 13.5, fontWeight: '800', color: COLORS.white },
-  userRole: { fontSize: 10.5, fontWeight: '700', color: COLORS.brand100, marginTop: 1 },
+  userName: { fontSize: 13.5, fontWeight: '800', color: COLORS.brand900 },
+  userRole: { fontSize: 10.5, fontWeight: '700', color: COLORS.textMuted, marginTop: 1 },
   menuScroll: { flex: 1 },
   menuContent: { paddingHorizontal: 12, paddingVertical: 8, gap: 4 },
   menuItem: {
@@ -175,8 +185,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   menuItemActive: {
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: COLORS.brand900,
   },
-  menuText: { flex: 1, fontSize: 13.5, fontWeight: '600', color: '#cbd5e1' },
+  menuText: { flex: 1, fontSize: 13.5, fontWeight: '600', color: COLORS.text },
   menuTextActive: { color: COLORS.white, fontWeight: '800' },
 });

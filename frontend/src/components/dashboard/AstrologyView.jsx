@@ -363,7 +363,7 @@ export default function AstrologyView({ student }) {
   const initialForm = useMemo(
     () => ({
       name: student?.name || '',
-      gender: student?.gender || 'Girl',
+      gender: student?.gender || 'Female',
       dob: student?.dob || '',
       tob: student?.birthTime || '',
       placeIdx: matchPlaceIndex(student?.birthPlace),

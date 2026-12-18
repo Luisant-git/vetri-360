@@ -186,7 +186,7 @@ export const COURSES = [
 ];
 
 export const COMMUNITIES = ['OC', 'BC', 'BCM', 'MBC', 'SC', 'SCA', 'ST'];
-export const GENDERS = ['Girl', 'Boy'];
+export const GENDERS = ['Male', 'Female', 'Others'];
 
 export const COURSES_DATA = [
   { name: 'MBBS / BDS', stream: 'Medical', groups: ['bm', 'ps'], minPct: 50, admission: 'NEET-UG' },

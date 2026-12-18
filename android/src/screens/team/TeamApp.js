@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
   Modal,
@@ -57,7 +57,42 @@ const TABS = [
 export default function TeamApp({ user, onSignOut }) {
   const { t } = useLanguage();
   const [tab, setTab] = useState('overview');
+  const [navHistory, setNavHistory] = useState([]);
+
+  const navigateTo = (nextTab) => {
+    if (nextTab === tab) return;
+    setNavHistory((prev) => [...prev, tab]);
+    setTab(nextTab);
+  };
+
+  const handleBack = () => {
+    if (navHistory.length > 0) {
+      const prevTab = navHistory[navHistory.length - 1];
+      setNavHistory((prev) => prev.slice(0, -1));
+      setTab(prevTab);
+      return true;
+    }
+    if (tab !== 'overview') {
+      setTab('overview');
+      return true;
+    }
+    return false;
+  };
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isScrolling, setIsScrolling] = useState(false);
+  const scrollTimerRef = useRef(null);
+
+  const handleScrollStart = () => {
+    if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
+    setIsScrolling(true);
+  };
+
+  const handleScrollStop = () => {
+    if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
+    scrollTimerRef.current = setTimeout(() => {
+      setIsScrolling(false);
+    }, 300);
+  };
   const [students, setStudents] = useState(INITIAL_STUDENTS);
   const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
   const [approvals, setApprovals] = useState(INITIAL_APPROVALS);
@@ -83,14 +118,13 @@ export default function TeamApp({ user, onSignOut }) {
         setCreateModal(false);
         return true;
       }
-      if (tab !== 'overview') {
-        setTab('overview');
+      if (handleBack()) {
         return true;
       }
       return false;
     });
     return () => sub.remove();
-  }, [sidebarOpen, createModal, tab]);
+  }, [sidebarOpen, createModal, tab, navHistory]);
 
   const handleUpdateBookingStatus = (id, status) => {
     setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b)));
@@ -142,10 +176,10 @@ export default function TeamApp({ user, onSignOut }) {
   const hostelItems = activities.filter((a) => a.category === 'hostelvisits');
 
   const tabs = [
-    { id: 'overview', label: t('tabOverview'), icon: 'speedometer' },
+    { id: 'overview', label: t('tabOverview'), icon: 'stats-chart' },
     { id: 'bookings', label: t('tabBookings'), icon: 'calendar' },
     { id: 'students', label: t('tabStudents'), icon: 'people' },
-    { id: 'approvals', label: t('tabApprovals'), icon: 'checkmark-circle' },
+    { id: 'approvals', label: t('tabApprovals'), icon: 'shield-checkmark' },
   ];
 
   const sidebarItems = [
@@ -208,8 +242,15 @@ export default function TeamApp({ user, onSignOut }) {
       />
 
       <View style={styles.contentShell}>
-        <BreadcrumbBar crumbs={crumbs} onBack={() => setTab('overview')} />
-        <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
+        <BreadcrumbBar crumbs={crumbs} onBack={handleBack} />
+        <ScrollView
+          contentContainerStyle={styles.scrollBody}
+          showsVerticalScrollIndicator={false}
+          onScrollBeginDrag={handleScrollStart}
+          onMomentumScrollBegin={handleScrollStart}
+          onScrollEndDrag={handleScrollStop}
+          onMomentumScrollEnd={handleScrollStop}
+        >
           {tab === 'overview' && (
             <TeamOverviewScreen
               user={user}
@@ -230,7 +271,7 @@ export default function TeamApp({ user, onSignOut }) {
                 shortlisted: INITIAL_SHORTLISTED.length,
                 reviews: reviews.length,
               }}
-              onOpenTab={setTab}
+              onOpenTab={navigateTo}
               onOpenCreateStudent={() => setCreateModal(true)}
             />
           )}
@@ -275,7 +316,7 @@ export default function TeamApp({ user, onSignOut }) {
           )}
         </ScrollView>
 
-        <BottomTabBar tabs={tabs} activeTab={tab} onSelect={setTab} />
+        <BottomTabBar tabs={tabs} activeTab={tab} visible={!isScrolling} onSelect={navigateTo} />
         <FloatingAiButton user={user} />
       </View>
 
@@ -290,7 +331,7 @@ export default function TeamApp({ user, onSignOut }) {
           if (item.kind === 'create') {
             setCreateModal(true);
           } else {
-            setTab(item.id);
+            navigateTo(item.id);
           }
         }}
         onSignOut={onSignOut}
@@ -380,7 +421,7 @@ export default function TeamApp({ user, onSignOut }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.brand950 },
   contentShell: { flex: 1, backgroundColor: COLORS.bg },
-  scrollBody: { padding: 16, paddingBottom: 32 },
+  scrollBody: { padding: 16, paddingBottom: 92 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'flex-end' },
   modalScroll: { flexGrow: 1, justifyContent: 'flex-end' },
   modalCard: { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 22, gap: 8, minHeight: '78%' },

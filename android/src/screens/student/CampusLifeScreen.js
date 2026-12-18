@@ -317,19 +317,16 @@ export default function CampusLifeScreen() {
               </Pressable>
             ))}
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-            {HOSTEL_CITIES.map((city) => (
-              <Pressable
-                key={city}
-                onPress={() => setCityFilter(city)}
-                style={[styles.chip, cityFilter === city && styles.chipActiveOrange]}
-              >
-                <Text style={[styles.chipText, cityFilter === city && styles.chipTextActive]}>
-                  {city === 'All' ? t('all') : city}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+          <SelectField
+            label="City"
+            value={cityFilter}
+            placeholder="All cities"
+            options={HOSTEL_CITIES.map((city) => ({
+              value: city,
+              label: city === 'All' ? t('all') : city,
+            }))}
+            onSelect={(val) => setCityFilter(val || 'All')}
+          />
           {filteredHostels.map((h) => {
             const requested = hostelVisits.includes(h.name);
             return (

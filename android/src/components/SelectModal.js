@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 
@@ -8,6 +8,7 @@ export default function SelectField({
   value,
   options,
   placeholder = 'Select…',
+  icon,
   onSelect,
   onChange,
 }) {
@@ -25,101 +26,84 @@ export default function SelectField({
     : normalized;
   const selected = normalized.find((opt) => opt.value === value);
 
-  return (
-    <View style={styles.container}>
-      {label ? <Text style={styles.label}>{label}</Text> : null}
-      <View style={[styles.trigger, open && styles.triggerFocused]}>
-        <TextInput
-          value={open ? search : selected ? selected.label : ''}
-          placeholder={selected ? selected.label : placeholder}
-          placeholderTextColor={COLORS.textLight}
-          onFocus={() => {
-            setSearch('');
-            setOpen(true);
-          }}
-          onChangeText={(txt) => {
-            setSearch(txt);
-            if (!open) setOpen(true);
-          }}
-          style={styles.input}
-        />
-        {(value || search) ? (
-          <Pressable
-            onPress={() => {
-              setSearch('');
-              if (value) handleSelect?.('');
-            }}
-            hitSlop={8}
-            style={styles.clearBtn}
-          >
-            <Ionicons name="close" size={16} color={COLORS.textMuted} />
-          </Pressable>
-        ) : null}
-        <View style={styles.divider} />
-        <Pressable
-          onPress={() => {
-            if (open) {
-              setOpen(false);
-            } else {
-              setSearch('');
-              setOpen(true);
-            }
-          }}
-          hitSlop={8}
-          style={styles.chevronBtn}
-        >
-          <Ionicons
-            name={open ? 'chevron-up' : 'chevron-down'}
-            size={17}
-            color={COLORS.brand900}
-          />
-        </Pressable>
-      </View>
+  const closeModal = () => {
+    setOpen(false);
+    setSearch('');
+  };
 
-      {open ? (
-        <View style={styles.dropdownList}>
-          <View style={styles.dropdownHeader}>
-            <Text style={styles.dropdownHeaderText}>{placeholder}</Text>
-          </View>
-          <ScrollView
-            style={styles.listScroll}
-            nestedScrollEnabled
-            keyboardShouldPersistTaps="handled"
-          >
-            {filtered.length === 0 ? (
-              <Text style={styles.emptyText}>No matching options</Text>
-            ) : (
-              filtered.map((opt) => {
-                const active = opt.value === value;
-                return (
-                  <Pressable
-                    key={opt.value}
-                    onPress={() => {
-                      handleSelect?.(opt.value);
-                      setSearch('');
-                      setOpen(false);
-                    }}
-                    style={[styles.optionRow, active && styles.optionRowActive]}
-                  >
-                    <Text style={[styles.optionText, active && styles.optionTextActive]}>
-                      {opt.label}
-                    </Text>
-                    {active ? (
-                      <Ionicons name="checkmark-circle" size={18} color={COLORS.accent500} />
-                    ) : null}
-                  </Pressable>
-                );
-              })
-            )}
-          </ScrollView>
-        </View>
-      ) : null}
+  return (
+    <View>
+      {label ? <Text style={styles.label}>{label}</Text> : null}
+      <Pressable onPress={() => setOpen(true)} style={styles.trigger}>
+        {icon ? <Ionicons name={icon} size={17} color={COLORS.textLight} /> : null}
+        <Text
+          style={[styles.valueText, !selected && styles.placeholderText]}
+          numberOfLines={1}
+        >
+          {selected ? selected.label : placeholder}
+        </Text>
+        <Ionicons name="chevron-down" size={17} color={COLORS.textMuted} />
+      </Pressable>
+
+      <Modal visible={open} transparent animationType="slide" onRequestClose={closeModal}>
+        <Pressable style={styles.backdrop} onPress={closeModal}>
+          <Pressable style={styles.sheet} onPress={() => {}}>
+            <View style={styles.handle} />
+            <View style={styles.sheetHeader}>
+              <Text style={styles.sheetTitle}>{label || placeholder}</Text>
+              <Pressable onPress={closeModal} style={styles.closeBtn}>
+                <Ionicons name="close" size={20} color={COLORS.textMuted} />
+              </Pressable>
+            </View>
+            <View style={styles.searchBox}>
+              <Ionicons name="search-outline" size={16} color={COLORS.textLight} />
+              <TextInput
+                value={search}
+                onChangeText={setSearch}
+                placeholder="Search..."
+                placeholderTextColor={COLORS.textLight}
+                style={styles.searchInput}
+              />
+              {search ? (
+                <Pressable onPress={() => setSearch('')}>
+                  <Ionicons name="close-circle" size={16} color={COLORS.textLight} />
+                </Pressable>
+              ) : null}
+            </View>
+            <ScrollView style={styles.list} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              {filtered.length === 0 ? (
+                <Text style={styles.emptyText}>No matching options</Text>
+              ) : (
+                filtered.map((opt) => {
+                  const active = opt.value === value;
+                  return (
+                    <Pressable
+                      key={opt.value}
+                      onPress={() => {
+                        handleSelect?.(opt.value);
+                        closeModal();
+                      }}
+                      style={[styles.optionRow, active && styles.optionRowActive]}
+                    >
+                      <Text style={[styles.optionText, active && styles.optionTextActive]}>
+                        {opt.label}
+                      </Text>
+                      {active ? (
+                        <Ionicons name="checkmark-circle" size={20} color={COLORS.brand800} />
+                      ) : null}
+                    </Pressable>
+                  );
+                })
+              )}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { zIndex: 10 },
   label: {
     fontSize: 12,
     fontWeight: '700',
@@ -130,82 +114,77 @@ const styles = StyleSheet.create({
   trigger: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
-    borderWidth: 1.5,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    paddingLeft: 12,
-    paddingRight: 4,
-    minHeight: 44,
-  },
-  triggerFocused: {
-    borderColor: COLORS.brand800,
-  },
-  input: {
-    flex: 1,
-    fontSize: 13.5,
-    fontWeight: '600',
-    color: COLORS.text,
-    paddingVertical: 10,
-  },
-  clearBtn: {
-    paddingHorizontal: 6,
-    paddingVertical: 6,
-  },
-  divider: {
-    width: 1,
-    height: 18,
-    backgroundColor: COLORS.border,
-    marginHorizontal: 2,
-  },
-  chevronBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-  },
-  dropdownList: {
-    marginTop: 4,
+    gap: 10,
     backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: COLORS.brand200 || COLORS.border,
-    borderRadius: 12,
-    maxHeight: 210,
-    overflow: 'hidden',
-    ...COLORS.cardShadow,
+    borderColor: COLORS.border,
+    borderRadius: 14,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
   },
-  dropdownHeader: {
-    backgroundColor: COLORS.brand900,
+  valueText: { flex: 1, fontSize: 13.5, fontWeight: '600', color: COLORS.text },
+  placeholderText: { color: COLORS.textLight, fontWeight: '500' },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  sheet: {
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 28,
+    maxHeight: '80%',
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: COLORS.border,
+    alignSelf: 'center',
+    marginBottom: 12,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  sheetTitle: { fontSize: 16, fontWeight: '800', color: COLORS.brand950 },
+  closeBtn: { padding: 4 },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.bg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
+    marginBottom: 10,
   },
-  dropdownHeaderText: {
-    color: COLORS.white,
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
-  listScroll: {
-    paddingVertical: 4,
-  },
-  emptyText: {
-    textAlign: 'center',
-    fontSize: 12,
-    color: COLORS.textMuted,
-    paddingVertical: 14,
-  },
+  searchInput: { flex: 1, fontSize: 13, color: COLORS.text, padding: 0 },
+  emptyText: { textAlign: 'center', fontSize: 12.5, color: COLORS.textMuted, paddingVertical: 18 },
+  list: { flexGrow: 0 },
   optionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingVertical: 12,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderRadius: 12,
   },
   optionRowActive: {
     backgroundColor: COLORS.brand50,
   },
   optionText: {
-    flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: COLORS.text,
+    flex: 1,
     paddingRight: 8,
   },
   optionTextActive: {

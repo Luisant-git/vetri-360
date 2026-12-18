@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import SelectField from '../../components/SelectModal';
 import StatusBadge from '../../components/StatusBadge';
 import { INITIAL_MENTORS } from '../../data/mobileData';
 import { COLORS } from '../../theme/colors';
@@ -72,70 +73,62 @@ export default function TeamMentorsScreen({ students = [] }) {
         ) : null}
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-        {REFERRAL_FILTERS.map((rf) => (
-          <Pressable
-            key={rf.id}
-            onPress={() => setReferralFilter(rf.id)}
-            style={[styles.chip, referralFilter === rf.id && styles.chipActive]}
-          >
-            <Text style={[styles.chipText, referralFilter === rf.id && styles.chipTextActive]}>
-              {rf.label}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <SelectField
+        value={referralFilter}
+        placeholder="All referrals"
+        options={REFERRAL_FILTERS.map((rf) => ({ value: rf.id, label: rf.label }))}
+        onSelect={(val) => setReferralFilter(val || 'All')}
+      />
 
-      <Text style={styles.countText}>Mentors ({filtered.length})</Text>
+      <View style={styles.tableCard}>
+        <Text style={styles.tableTitle}>Mentors ({filtered.length})</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={true}>
+          <View style={styles.tableInner}>
+            <View style={styles.thead}>
+              <Text style={[styles.th, { width: 78 }]}>MENTOR ID</Text>
+              <Text style={[styles.th, { width: 95 }]}>NAME</Text>
+              <Text style={[styles.th, { width: 165 }]}>EMAIL</Text>
+              <Text style={[styles.th, { width: 85 }]}>AREA</Text>
+              <Text style={[styles.th, { width: 80, textAlign: 'center' }]}>ADMISSIONS</Text>
+              <Text style={[styles.th, { width: 80, textAlign: 'center' }]}>REFERRED</Text>
+              <Text style={[styles.th, { width: 65, textAlign: 'center' }]}>COMM %</Text>
+              <Text style={[styles.th, { width: 155 }]}>REG URL</Text>
+              <Text style={[styles.th, { width: 80 }]}>STATUS</Text>
+            </View>
 
-      {filtered.map((ag) => {
-        const referredList = getReferredStudents(ag);
-        const referredCount = referredList.length;
-        return (
-          <View key={ag.id} style={styles.card}>
-            <View style={styles.rowBetween}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.idText}>{ag.id}</Text>
-                <Text style={styles.name}>{ag.name}</Text>
-                {ag.email ? <Text style={styles.emailText}>{ag.email}</Text> : null}
-              </View>
-              <StatusBadge status={ag.status} />
-            </View>
-            <Text style={styles.metaText}>
-              Area: {ag.area} · Reports to: {ag.reportsTo}
-            </Text>
-            <View style={styles.statsRow}>
-              <View style={styles.statPill}>
-                <Text style={styles.statVal}>{ag.admissions}</Text>
-                <Text style={styles.statLbl}>Admissions</Text>
-              </View>
-              <Pressable onPress={() => setSelectedMentor(ag)} style={[styles.statPill, styles.statPillInteractive]}>
-                <Text style={styles.statVal}>{referredCount}</Text>
-                <Text style={[styles.statLbl, { color: COLORS.brand800 }]}>Referred</Text>
-              </Pressable>
-              <View style={styles.statPill}>
-                <Text style={styles.statVal}>{ag.commissionPct}%</Text>
-                <Text style={styles.statLbl}>Comm %</Text>
-              </View>
-            </View>
-            <View style={styles.cardFooter}>
-              <Pressable
-                onPress={() => Linking.openURL(`https://vetri360.in/register?ref=${ag.id}`)}
-                style={styles.regUrlBtn}
-              >
-                <Ionicons name="open-outline" size={13} color={COLORS.brand800} />
-                <Text style={styles.regUrl} numberOfLines={1}>
-                  vetri360.in/register?ref={ag.id}
-                </Text>
-              </Pressable>
-              <Pressable onPress={() => setSelectedMentor(ag)} style={styles.viewRefBtn}>
-                <Ionicons name="people-outline" size={13} color={COLORS.brand800} />
-                <Text style={styles.viewRefText}>View referred ({referredCount})</Text>
-              </Pressable>
-            </View>
+            {filtered.map((ag) => {
+              const referredCount = getReferredStudents(ag).length;
+              return (
+                <View key={ag.id} style={styles.tr}>
+                  <Text style={[styles.tdId, { width: 78 }]}>{ag.id}</Text>
+                  <Text style={[styles.tdBold, { width: 95 }]}>{ag.name}</Text>
+                  <Text style={[styles.tdMuted, { width: 165 }]} numberOfLines={1}>{ag.email || '—'}</Text>
+                  <Text style={[styles.tdText, { width: 85 }]}>{ag.area}</Text>
+                  <Text style={[styles.tdGreen, { width: 80, textAlign: 'center' }]}>{ag.admissions}</Text>
+                  <View style={{ width: 80, alignItems: 'center' }}>
+                    <Pressable onPress={() => setSelectedMentor(ag)} style={styles.refPillBtn}>
+                      <Ionicons name="eye-outline" size={13} color={COLORS.brand800} />
+                      <Text style={styles.refPillText}>{referredCount}</Text>
+                    </Pressable>
+                  </View>
+                  <Text style={[styles.tdText, { width: 65, textAlign: 'center' }]}>{ag.commissionPct}%</Text>
+                  <Pressable
+                    onPress={() => Linking.openURL(`https://vetri360.in/register?ref=${ag.id}`)}
+                    style={{ width: 155, paddingRight: 8 }}
+                  >
+                    <Text style={styles.regUrl} numberOfLines={1}>
+                      ?ref={ag.id}
+                    </Text>
+                  </Pressable>
+                  <View style={{ width: 80, alignItems: 'flex-start' }}>
+                    <StatusBadge status={ag.status} />
+                  </View>
+                </View>
+              );
+            })}
           </View>
-        );
-      })}
+        </ScrollView>
+      </View>
 
       <Modal
         visible={Boolean(selectedMentor)}
@@ -223,8 +216,7 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: COLORS.brand900, borderColor: COLORS.brand900 },
   chipText: { fontSize: 12, fontWeight: '700', color: COLORS.textMuted },
   chipTextActive: { color: COLORS.white },
-  countText: { fontSize: 14, fontWeight: '800', color: COLORS.brand950 },
-  card: {
+  tableCard: {
     backgroundColor: COLORS.white,
     borderRadius: 18,
     padding: 14,
@@ -232,48 +224,47 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     ...COLORS.cardShadow,
   },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
-  idText: { fontSize: 11, fontWeight: '700', color: COLORS.accent600 },
-  name: { fontSize: 15, fontWeight: '800', color: COLORS.brand900, marginTop: 2 },
-  emailText: { fontSize: 11.5, color: COLORS.textMuted, marginTop: 1 },
-  metaText: { fontSize: 12, color: COLORS.textMuted, marginTop: 6 },
-  statsRow: { flexDirection: 'row', gap: 6, marginTop: 10 },
-  statPill: {
-    flex: 1,
-    backgroundColor: COLORS.bg,
-    borderRadius: 10,
-    paddingVertical: 8,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  statVal: { fontSize: 13.5, fontWeight: '800', color: COLORS.brand900 },
-  statLbl: { fontSize: 10, fontWeight: '600', color: COLORS.textMuted, marginTop: 2 },
-  regUrlBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  regUrl: { flex: 1, fontSize: 11, color: COLORS.brand800, fontWeight: '700', textDecorationLine: 'underline' },
-  statPillInteractive: { borderColor: COLORS.brand200 || COLORS.brand100, backgroundColor: COLORS.brand50 },
-  cardFooter: {
+  tableTitle: { fontSize: 16, fontWeight: '800', color: COLORS.brand950, marginBottom: 10 },
+  tableInner: { minWidth: 883 },
+  thead: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginTop: 10,
-    paddingTop: 8,
+    backgroundColor: COLORS.brand50,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+  },
+  th: { fontSize: 10.5, fontWeight: '800', color: COLORS.textMuted, letterSpacing: 0.5 },
+  tr: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 12,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
   },
-  viewRefBtn: {
+  tdId: { fontSize: 12, fontWeight: '800', color: COLORS.brand800, paddingRight: 8 },
+  tdBold: { fontSize: 12.5, fontWeight: '800', color: COLORS.brand900, paddingRight: 8 },
+  tdText: { fontSize: 12, fontWeight: '500', color: COLORS.text, paddingRight: 8 },
+  tdMuted: { fontSize: 11.5, color: COLORS.textMuted, paddingRight: 8 },
+  tdGreen: { fontSize: 12.5, fontWeight: '800', color: COLORS.emeraldText },
+  refPillBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: COLORS.brand50,
-    borderWidth: 1,
-    borderColor: COLORS.brand100,
-    borderRadius: 8,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
+    backgroundColor: COLORS.white,
+    borderWidth: 1.5,
+    borderColor: COLORS.brand700 || COLORS.brand800,
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 4,
   },
-  viewRefText: { fontSize: 11, fontWeight: '700', color: COLORS.brand800 },
+  refPillText: { fontSize: 12, fontWeight: '800', color: COLORS.brand900 },
+  regUrl: { fontSize: 12, color: COLORS.brand800, fontWeight: '700', textDecorationLine: 'underline' },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+  idText: { fontSize: 11, fontWeight: '700', color: COLORS.accent600 },
+  emailText: { fontSize: 11.5, color: COLORS.textMuted, marginTop: 1 },
+  metaText: { fontSize: 12, color: COLORS.textMuted, marginTop: 6 },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.55)',

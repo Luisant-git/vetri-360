@@ -4125,7 +4125,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                   label="Gender"
                   value={newStudent.gender}
                   placeholder="Select"
-                  options={['Female', 'Male', 'Other']}
+                  options={['Male', 'Female', 'Others']}
                   onChange={(val) =>
                     setNewStudent((p) => ({ ...p, gender: val }))
                   }

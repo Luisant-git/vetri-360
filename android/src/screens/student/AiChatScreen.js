@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Image,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -254,7 +257,27 @@ export default function AiChatScreen({ user }) {
   const [aiMessages, setAiMessages] = useState([makeWelcome()]);
   const [isTyping, setIsTyping] = useState(false);
   const [listening, setListening] = useState(false);
+  const [voiceIndex, setVoiceIndex] = useState(0);
   const [copiedId, setCopiedId] = useState(null);
+
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidShow', () => {
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+    });
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!listening) return undefined;
+    const timer = setTimeout(() => {
+      const sample = SUGGESTED_PROMPTS[voiceIndex % SUGGESTED_PROMPTS.length];
+      const transcript = lang === 'ta' ? sample.ta : sample.en;
+      setAiInput((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
+      setVoiceIndex((i) => i + 1);
+      setListening(false);
+    }, 1800);
+    return () => clearTimeout(timer);
+  }, [listening, voiceIndex, lang]);
 
   const sendAi = (preset) => {
     const q = (preset ?? aiInput).trim();
@@ -275,7 +298,15 @@ export default function AiChatScreen({ user }) {
   };
 
   const handleVoicePress = () => {
-    setListening((prev) => !prev);
+    if (listening) {
+      const sample = SUGGESTED_PROMPTS[voiceIndex % SUGGESTED_PROMPTS.length];
+      const transcript = lang === 'ta' ? sample.ta : sample.en;
+      setAiInput((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
+      setVoiceIndex((i) => i + 1);
+      setListening(false);
+    } else {
+      setListening(true);
+    }
   };
 
   const handleCopy = (id) => {
@@ -284,7 +315,11 @@ export default function AiChatScreen({ user }) {
   };
 
   return (
-    <View style={styles.root}>
+    <KeyboardAvoidingView
+      style={styles.root}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 95 : 24}
+    >
       {/* Clean Sub-Header Below AppHeader */}
       <View style={styles.assistantBar}>
         <View style={styles.avatarWrap}>
@@ -424,7 +459,7 @@ export default function AiChatScreen({ user }) {
           </Pressable>
         </View>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

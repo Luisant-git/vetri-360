@@ -35,7 +35,7 @@ const WELCOME_POINTS = [
 ];
 
 const COMMUNITIES = ['OC', 'BC', 'BCM', 'MBC', 'SC', 'SCA', 'ST'];
-const GENDERS = ['Girl', 'Boy'];
+const GENDERS = ['Male', 'Female', 'Others'];
 
 const ROLES = [
   {
@@ -126,20 +126,8 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
     }
     return { label: urlRefCode, isMentorLink: true };
   })();
-  const mentorOptions = (() => {
-    try {
-      const raw = localStorage.getItem('vetri360_agents');
-      const list = raw ? JSON.parse(raw) : INITIAL_AGENTS;
-      return Array.isArray(list) ? list : INITIAL_AGENTS;
-    } catch {
-      return INITIAL_AGENTS;
-    }
-  })();
   const [role, setRole] = useState('student');
-  const [form, setForm] = useState(() => ({
-    ...INITIAL_FORM,
-    referredBy: resolvedReferrer.label,
-  }));
+  const [form, setForm] = useState(INITIAL_FORM);
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -232,7 +220,7 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
           dob: form.dob,
           birthTime: form.birthTime,
           birthPlace: form.birthPlace.trim(),
-          referredBy: form.referredBy || resolvedReferrer.label,
+          referredBy: resolvedReferrer.label,
           community: form.community,
           gender: form.gender,
           email,
@@ -598,29 +586,6 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
                           ))}
                         </select>
                       </div>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="reg-referred-by"
-                        className="block text-xs font-semibold text-slate-700"
-                      >
-                        Referred by
-                      </label>
-                      <select
-                        id="reg-referred-by"
-                        name="referredBy"
-                        value={form.referredBy || 'Admin (Direct)'}
-                        onChange={handleChange('referredBy')}
-                        className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-                      >
-                        <option value="Admin (Direct)">Admin (Direct)</option>
-                        {mentorOptions.map((m) => (
-                          <option key={m.id} value={`${m.name} / ${m.id}`}>
-                            {m.name} ({m.id})
-                          </option>
-                        ))}
-                      </select>
                     </div>
                   </div>
 

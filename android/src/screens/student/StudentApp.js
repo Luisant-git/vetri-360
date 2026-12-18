@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
+  Keyboard,
   Modal,
   Pressable,
   ScrollView,
@@ -38,7 +39,58 @@ export default function StudentApp({ user, onUpdateUser, onSignOut }) {
   const { lang, t } = useLanguage();
   const [tab, setTab] = useState('home');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [isScrolling, setIsScrolling] = useState(false);
+  const scrollTimerRef = useRef(null);
+
+  const handleScrollStart = () => {
+    if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
+    setIsScrolling(true);
+  };
+
+  const handleScrollStop = () => {
+    if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
+    scrollTimerRef.current = setTimeout(() => {
+      setIsScrolling(false);
+    }, 300);
+  };
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', () => setKeyboardOpen(true));
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => setKeyboardOpen(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
   const [explorePage, setExplorePage] = useState(null);
+  const [navHistory, setNavHistory] = useState([]);
+
+  const navigateTo = (nextTab, nextExplorePage = null) => {
+    if (nextTab === tab && nextExplorePage === explorePage) return;
+    setNavHistory((prev) => [...prev, { tab, explorePage }]);
+    setExplorePage(nextExplorePage);
+    setTab(nextTab);
+  };
+
+  const handleBreadcrumbBack = () => {
+    if (navHistory.length > 0) {
+      const prevEntry = navHistory[navHistory.length - 1];
+      setNavHistory((prev) => prev.slice(0, -1));
+      setExplorePage(prevEntry.explorePage ?? null);
+      setTab(prevEntry.tab);
+      return true;
+    }
+    if (tab === 'explore' && explorePage) {
+      setExplorePage(null);
+      return true;
+    }
+    if (tab !== 'home') {
+      setTab('home');
+      return true;
+    }
+    return false;
+  };
   const [shortlist, setShortlist] = useState(['TNEA (Marks-based)']);
   const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
   const [bookModal, setBookModal] = useState(false);
@@ -60,18 +112,13 @@ export default function StudentApp({ user, onUpdateUser, onSignOut }) {
         setBookModal(false);
         return true;
       }
-      if (tab === 'explore' && explorePage) {
-        setExplorePage(null);
-        return true;
-      }
-      if (tab !== 'home') {
-        setTab('home');
+      if (handleBreadcrumbBack()) {
         return true;
       }
       return false;
     });
     return () => sub.remove();
-  }, [sidebarOpen, bookModal, tab, explorePage]);
+  }, [sidebarOpen, bookModal, tab, explorePage, navHistory]);
 
   const toggleShortlist = (name) => {
     setShortlist((prev) =>
@@ -80,8 +127,7 @@ export default function StudentApp({ user, onUpdateUser, onSignOut }) {
   };
 
   const openExplore = (pageId) => {
-    setExplorePage(pageId);
-    setTab('explore');
+    navigateTo('explore', pageId);
   };
 
   const handleBookSession = () => {
@@ -107,10 +153,9 @@ export default function StudentApp({ user, onUpdateUser, onSignOut }) {
 
   const tabs = [
     { id: 'home', label: t('tabHome'), icon: 'home' },
-    { id: 'for-you', label: t('tabForYou'), icon: 'compass' },
-    { id: 'ai-chat', label: t('tabAi'), icon: 'chatbubble-ellipses' },
-    { id: 'journey', label: t('tabJourney'), icon: 'map' },
-    { id: 'explore', label: t('tabMore'), icon: 'grid' },
+    { id: 'for-you', label: t('tabForYou'), icon: 'school' },
+    { id: 'journey', label: t('tabJourney'), icon: 'rocket' },
+    { id: 'explore', label: t('tabMore'), icon: 'layers' },
   ];
 
   const sidebarItems = [
@@ -152,22 +197,14 @@ export default function StudentApp({ user, onUpdateUser, onSignOut }) {
       ? [{ label: t('tabHome') }]
       : tab === 'explore' && explorePage
         ? [
-            { label: t('tabHome'), onPress: () => { setExplorePage(null); setTab('home'); } },
-            { label: t('tabMore'), onPress: () => setExplorePage(null) },
+            { label: t('tabHome'), onPress: () => navigateTo('home', null) },
+            { label: t('tabMore'), onPress: () => navigateTo('explore', null) },
             { label: exploreLabels[explorePage] || explorePage },
           ]
         : [
-            { label: t('tabHome'), onPress: () => { setExplorePage(null); setTab('home'); } },
+            { label: t('tabHome'), onPress: () => navigateTo('home', null) },
             { label: tabLabels[tab] || tab },
           ];
-
-  const handleBreadcrumbBack = () => {
-    if (tab === 'explore' && explorePage) {
-      setExplorePage(null);
-      return;
-    }
-    setTab('home');
-  };
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
@@ -185,17 +222,21 @@ export default function StudentApp({ user, onUpdateUser, onSignOut }) {
             <AiChatScreen user={user} />
           </View>
         ) : (
-          <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            contentContainerStyle={styles.scrollBody}
+            showsVerticalScrollIndicator={false}
+            onScrollBeginDrag={handleScrollStart}
+            onMomentumScrollBegin={handleScrollStart}
+            onScrollEndDrag={handleScrollStop}
+            onMomentumScrollEnd={handleScrollStop}
+          >
             {tab === 'home' && (
               <HomeScreen
                 user={user}
                 onUpdateUser={onUpdateUser}
                 shortlistCount={shortlist.length}
                 bookingsCount={bookings.length}
-                onNavigateTab={(next) => {
-                  setExplorePage(null);
-                  setTab(next);
-                }}
+                onNavigateTab={(next) => navigateTo(next, null)}
                 onOpenExplore={openExplore}
                 onOpenBooking={() => setBookModal(true)}
               />
@@ -216,7 +257,7 @@ export default function StudentApp({ user, onUpdateUser, onSignOut }) {
               <ExploreScreen
                 user={user}
                 explorePage={explorePage}
-                onSelectPage={setExplorePage}
+                onSelectPage={(pageId) => navigateTo('explore', pageId)}
                 onOpenBooking={() => setBookModal(true)}
               />
             )}
@@ -226,19 +267,14 @@ export default function StudentApp({ user, onUpdateUser, onSignOut }) {
         <BottomTabBar
           tabs={tabs}
           activeTab={tab}
-          onSelect={(next) => {
-            if (next !== 'explore') setExplorePage(null);
-            setTab(next);
-          }}
+          visible={!keyboardOpen && !isScrolling}
+          onSelect={(next) => navigateTo(next, next === 'explore' ? explorePage : null)}
         />
 
         <FloatingAiButton
           user={user}
           hidden={tab === 'ai-chat'}
-          onOpenFullView={() => {
-            setExplorePage(null);
-            setTab('ai-chat');
-          }}
+          onOpenFullView={() => navigateTo('ai-chat', null)}
         />
       </View>
 
@@ -255,8 +291,7 @@ export default function StudentApp({ user, onUpdateUser, onSignOut }) {
           } else if (item.kind === 'explore') {
             openExplore(item.id);
           } else {
-            setExplorePage(null);
-            setTab(item.id);
+            navigateTo(item.id, null);
           }
         }}
         onSignOut={onSignOut}
@@ -358,7 +393,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.brand950 },
   contentShell: { flex: 1, backgroundColor: COLORS.bg },
   flexBody: { flex: 1 },
-  scrollBody: { padding: 16, paddingBottom: 32 },
+  scrollBody: { padding: 16, paddingBottom: 92 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'flex-end' },
   modalScroll: { flexGrow: 1, justifyContent: 'flex-end' },
   modalCard: { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, gap: 8 },

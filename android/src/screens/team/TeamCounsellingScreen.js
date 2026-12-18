@@ -1,15 +1,31 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import StatusBadge from '../../components/StatusBadge';
 import { TEAM_MEMBERS } from '../../data/mobileData';
 import { COLORS } from '../../theme/colors';
 
+const AREAS = ['All', ...Array.from(new Set(TEAM_MEMBERS.map((m) => m.area)))];
+
 export default function TeamCounsellingScreen({ bookings = [] }) {
+  const [query, setQuery] = useState('');
+  const [areaFilter, setAreaFilter] = useState('All');
   const [selectedMember, setSelectedMember] = useState(null);
 
   const getSessions = (member) =>
     bookings.filter((b) => (b.counsellor || TEAM_MEMBERS[0].name) === member.name);
+
+  const q = query.trim().toLowerCase();
+  const filteredMembers = TEAM_MEMBERS.filter((m) => {
+    const matchArea = areaFilter === 'All' || m.area === areaFilter;
+    const matchQ =
+      !q ||
+      m.name.toLowerCase().includes(q) ||
+      m.role.toLowerCase().includes(q) ||
+      m.specialisation.toLowerCase().includes(q) ||
+      m.area.toLowerCase().includes(q);
+    return matchArea && matchQ;
+  });
 
   const selectedSessions = selectedMember ? getSessions(selectedMember) : [];
 
@@ -26,9 +42,39 @@ export default function TeamCounsellingScreen({ bookings = [] }) {
         </Text>
       </View>
 
-      <Text style={styles.countText}>Counselling team ({TEAM_MEMBERS.length})</Text>
+      <View style={styles.searchBox}>
+        <Ionicons name="search-outline" size={18} color={COLORS.textLight} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search counsellor, role, area..."
+          placeholderTextColor={COLORS.textLight}
+          style={styles.searchInput}
+        />
+        {query ? (
+          <Pressable onPress={() => setQuery('')}>
+            <Ionicons name="close-circle" size={18} color={COLORS.textLight} />
+          </Pressable>
+        ) : null}
+      </View>
 
-      {TEAM_MEMBERS.map((m, idx) => {
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+        {AREAS.map((area) => (
+          <Pressable
+            key={area}
+            onPress={() => setAreaFilter(area)}
+            style={[styles.chip, areaFilter === area && styles.chipActive]}
+          >
+            <Text style={[styles.chipText, areaFilter === area && styles.chipTextActive]}>
+              {area === 'All' ? 'All areas' : area}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+
+      <Text style={styles.countText}>Counselling team ({filteredMembers.length})</Text>
+
+      {filteredMembers.map((m, idx) => {
         const count = getSessions(m).length;
         return (
           <View key={m.id} style={styles.card}>
@@ -112,6 +158,24 @@ const styles = StyleSheet.create({
   eyebrowText: { fontSize: 10.5, fontWeight: '800', color: COLORS.accent600, letterSpacing: 0.7 },
   headerTitle: { fontSize: 18, fontWeight: '800', color: COLORS.brand900, marginTop: 4 },
   headerSub: { fontSize: 12, color: COLORS.textMuted, marginTop: 3, lineHeight: 17 },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    ...COLORS.cardShadow,
+  },
+  searchInput: { flex: 1, fontSize: 13, color: COLORS.text, padding: 0 },
+  filterRow: { gap: 8 },
+  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
+  chipActive: { backgroundColor: COLORS.brand900, borderColor: COLORS.brand900 },
+  chipText: { fontSize: 12, fontWeight: '700', color: COLORS.textMuted },
+  chipTextActive: { color: COLORS.white },
   countText: { fontSize: 14, fontWeight: '800', color: COLORS.brand950 },
   card: {
     backgroundColor: COLORS.white,

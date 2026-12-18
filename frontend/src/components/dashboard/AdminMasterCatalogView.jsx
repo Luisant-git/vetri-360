@@ -740,7 +740,7 @@ export default function AdminMasterCatalogView({ activeTab, onTabChange }) {
           onClick={() => setViewItem(null)}
         >
           <div
-            className="relative min-h-[65vh] max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
+            className="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -900,7 +900,7 @@ export default function AdminMasterCatalogView({ activeTab, onTabChange }) {
           onClick={() => setModalOpen(false)}
         >
           <div
-            className={`relative min-h-[75vh] max-h-[92vh] w-full overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl ${
+            className={`relative max-h-[92vh] w-full overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl ${
               ['college_fees', 'mocks', 'jobs'].includes(activeTab)
                 ? 'max-w-4xl'
                 : 'max-w-2xl'

@@ -45,7 +45,7 @@ export default function TeamMentorsScreen({ students = [] }) {
       <View style={styles.headerCard}>
         <View style={styles.eyebrowRow}>
           <Ionicons name="git-network-outline" size={14} color={COLORS.accent600} />
-          <Text style={styles.eyebrowText}>MENTOR NETWORK</Text>
+          <Text style={styles.eyebrowText}>PARTNER MENTORS</Text>
         </View>
         <Text style={styles.headerTitle}>Mentors</Text>
         <Text style={styles.headerSub}>
@@ -86,7 +86,7 @@ export default function TeamMentorsScreen({ students = [] }) {
         ))}
       </ScrollView>
 
-      <Text style={styles.countText}>Mentor network ({filtered.length})</Text>
+      <Text style={styles.countText}>Mentors ({filtered.length})</Text>
 
       {filtered.map((ag) => {
         const referredList = getReferredStudents(ag);

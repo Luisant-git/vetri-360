@@ -375,6 +375,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
   });
   const [studentSearch, setStudentSearch] = useState('');
   const [eduLevelFilter, setEduLevelFilter] = useState('All');
+  const [referredByFilter, setReferredByFilter] = useState('All');
   const [groupFilter, setGroupFilter] = useState('All');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -405,6 +406,8 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
     return stored;
   });
   const [agentSearch, setAgentSearch] = useState('');
+  const [teamSearch, setTeamSearch] = useState('');
+  const [teamAreaFilter, setTeamAreaFilter] = useState('All');
   const [addingAgent, setAddingAgent] = useState(false);
   const [viewingMentor, setViewingMentor] = useState(null);
   const [editingMentor, setEditingMentor] = useState(null);
@@ -647,6 +650,12 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
       if (eduLevelFilter !== 'All' && (s.educationLevel || '12th') !== eduLevelFilter) {
         return false;
       }
+      if (
+        referredByFilter !== 'All' &&
+        (s.referredBy || 'Admin (Direct)') !== referredByFilter
+      ) {
+        return false;
+      }
       if (!q) return true;
       const groupName = getGroupOrBranchLabel(s.educationLevel, s.group).toLowerCase();
       const eduName = getEducationLevelLabel(s.educationLevel).toLowerCase();
@@ -661,7 +670,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
         groupName.includes(q)
       );
     });
-  }, [students, studentSearch, eduLevelFilter, groupFilter, fromDate, toDate]);
+  }, [students, studentSearch, eduLevelFilter, groupFilter, referredByFilter, fromDate, toDate]);
 
   const getAgentReferredStudents = (agent) =>
     students.filter((s) => {
@@ -1215,14 +1224,16 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-brand-50">
                       {bookings.length} bookings
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setAddingStudent(true)}
-                      className="inline-flex items-center gap-1 rounded-full bg-accent-500 px-3.5 py-1 text-xs font-bold text-white shadow-xs transition hover:bg-accent-600 cursor-pointer"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Create student</span>
-                    </button>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => setAddingStudent(true)}
+                        className="inline-flex items-center gap-1 rounded-full bg-accent-500 px-3.5 py-1 text-xs font-bold text-white shadow-xs transition hover:bg-accent-600 cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Create student</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1453,7 +1464,12 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
               <div className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-display text-base font-extrabold text-brand-900">
-                    Counselling team ({teamMembers.length})
+                    Counselling team ({teamMembers.filter((m) => {
+                      const tq = teamSearch.trim().toLowerCase();
+                      const matchArea = teamAreaFilter === 'All' || m.area === teamAreaFilter;
+                      const matchQ = !tq || m.name.toLowerCase().includes(tq) || m.role.toLowerCase().includes(tq) || m.specialisation.toLowerCase().includes(tq) || m.area.toLowerCase().includes(tq);
+                      return matchArea && matchQ;
+                    }).length})
                   </h2>
                   {isAdmin && (
                     <button
@@ -1466,6 +1482,59 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     </button>
                   )}
                 </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                  <div className="relative w-full sm:w-56">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={teamSearch}
+                      onChange={(e) => setTeamSearch(e.target.value)}
+                      placeholder="Search counsellor, role, area..."
+                      className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pl-8.5 pr-8 text-xs font-medium text-slate-900 outline-none transition focus:border-brand-500 focus:bg-white"
+                    />
+                    {teamSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setTeamSearch('')}
+                        aria-label="Clear search"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 cursor-pointer"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="w-full sm:w-44">
+                    <SearchableSelect
+                      compact
+                      value={teamAreaFilter}
+                      placeholder="All areas"
+                      options={[
+                        { value: 'All', label: 'All areas' },
+                        ...Array.from(new Set(teamMembers.map((m) => m.area))).map((a) => ({
+                          value: a,
+                          label: a,
+                        })),
+                      ]}
+                      onChange={(val) => setTeamAreaFilter(val || 'All')}
+                    />
+                  </div>
+
+                  {(teamSearch || teamAreaFilter !== 'All') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTeamSearch('');
+                        setTeamAreaFilter('All');
+                      }}
+                      className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100 cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full min-w-[720px] text-left text-xs">
                     <thead>
@@ -1481,7 +1550,14 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {teamMembers.map((m, idx) => (
+                      {teamMembers
+                        .filter((m) => {
+                          const tq = teamSearch.trim().toLowerCase();
+                          const matchArea = teamAreaFilter === 'All' || m.area === teamAreaFilter;
+                          const matchQ = !tq || m.name.toLowerCase().includes(tq) || m.role.toLowerCase().includes(tq) || m.specialisation.toLowerCase().includes(tq) || m.area.toLowerCase().includes(tq);
+                          return matchArea && matchQ;
+                        })
+                        .map((m, idx) => (
                         <tr key={m.id} className="hover:bg-slate-50/70">
                           <td className="py-3 pr-3 font-mono text-slate-400">
                             {idx + 1}
@@ -1606,7 +1682,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
               <div className="rounded-2xl border border-brand-100/80 bg-white px-6 py-5">
                 <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-accent-600">
                   <Network className="h-3.5 w-3.5" />
-                  <span>Mentor Network</span>
+                  <span>Partner Mentors</span>
                 </div>
                 <h1 className="mt-1 font-display text-2xl font-extrabold text-brand-900">
                   Mentors
@@ -1616,11 +1692,11 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                 </p>
               </div>
 
-              {/* Mentor Network Register */}
+              {/* Mentors Register */}
               <div className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-display text-base font-extrabold text-brand-900">
-                    Mentor network ({filteredAgents.length})
+                    Mentors ({filteredAgents.length})
                   </h2>
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="text-xs font-semibold text-slate-500">
@@ -1639,159 +1715,71 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                   </div>
                 </div>
 
-                {/* Search bar first */}
-                <div className="relative mt-4">
-                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    value={agentSearch}
-                    onChange={(e) => setAgentSearch(e.target.value)}
-                    placeholder="Search mentors by ID, name, area, or reporting manager..."
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-9 text-xs font-medium text-slate-900 outline-none focus:border-brand-500 focus:bg-white"
-                  />
-                  {agentSearch && (
+                <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                  <div className="relative w-full sm:w-56">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={agentSearch}
+                      onChange={(e) => setAgentSearch(e.target.value)}
+                      placeholder="Search mentor ID, name, area..."
+                      className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pl-8.5 pr-8 text-xs font-medium text-slate-900 outline-none transition focus:border-brand-500 focus:bg-white"
+                    />
+                    {agentSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setAgentSearch('')}
+                        aria-label="Clear search"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 cursor-pointer"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="w-full sm:w-48">
+                    <SearchableSelect
+                      compact
+                      value={selectedReferrerId}
+                      placeholder="All mentors"
+                      options={[
+                        { value: 'All', label: 'All mentors' },
+                        ...agents.map((ag) => ({
+                          value: ag.id,
+                          label: `${ag.name} (${ag.id})`,
+                        })),
+                      ]}
+                      onChange={(val) => setSelectedReferrerId(val || 'All')}
+                    />
+                  </div>
+
+                  <div className="w-full sm:w-48">
+                    <SearchableSelect
+                      compact
+                      value={referralFilter}
+                      placeholder="All referrals"
+                      options={[
+                        { value: 'All', label: 'All referrals' },
+                        { value: 'With referrals', label: 'Has referred students' },
+                        { value: 'No referrals', label: 'No referrals yet' },
+                      ]}
+                      onChange={(val) => setReferralFilter(val || 'All')}
+                    />
+                  </div>
+
+                  {(agentSearch || selectedReferrerId !== 'All' || referralFilter !== 'All') && (
                     <button
                       type="button"
-                      onClick={() => setAgentSearch('')}
-                      aria-label="Clear search"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 cursor-pointer"
+                      onClick={() => {
+                        setAgentSearch('');
+                        setSelectedReferrerId('All');
+                        setReferralFilter('All');
+                      }}
+                      className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100 cursor-pointer"
                     >
-                      <X className="h-3.5 w-3.5" />
+                      Reset
                     </button>
                   )}
-                </div>
-
-                {/* Referral filter pills */}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative w-64">
-                      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                      <input
-                        type="text"
-                        value={
-                          referrerDropdownOpen
-                            ? referrerQuery
-                            : selectedReferrerId === 'All'
-                              ? ''
-                              : (() => {
-                                const ag = agents.find(
-                                  (x) => x.id === selectedReferrerId,
-                                );
-                                return ag ? `${ag.name} (${ag.id})` : selectedReferrerId;
-                              })()
-                        }
-                        onFocus={() => {
-                          setReferrerQuery('');
-                          setReferrerDropdownOpen(true);
-                        }}
-                        onBlur={() => {
-                          setTimeout(() => setReferrerDropdownOpen(false), 150);
-                        }}
-                        onChange={(e) => {
-                          setReferrerQuery(e.target.value);
-                          setReferrerDropdownOpen(true);
-                        }}
-                        placeholder="Search referrer (Anitha, MN-001)..."
-                        aria-label="Search referrer agent"
-                        className="w-full rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-7 text-xs font-bold text-slate-800 outline-none focus:border-brand-500 focus:bg-white"
-                      />
-                      {(selectedReferrerId !== 'All' || referrerQuery) && (
-                        <button
-                          type="button"
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => {
-                            setSelectedReferrerId('All');
-                            setReferrerQuery('');
-                            setReferrerDropdownOpen(false);
-                          }}
-                          aria-label="Clear referrer filter"
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 cursor-pointer"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      )}
-                      {referrerDropdownOpen && (
-                        <div className="absolute left-0 right-0 z-30 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-brand-100 bg-white p-1.5 shadow-xl">
-                          <button
-                            type="button"
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => {
-                              setSelectedReferrerId('All');
-                              setReferrerQuery('');
-                              setReferrerDropdownOpen(false);
-                            }}
-                            className={`flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-left text-xs font-bold transition cursor-pointer ${selectedReferrerId === 'All'
-                              ? 'bg-brand-900 text-white'
-                              : 'text-slate-700 hover:bg-brand-50'
-                              }`}
-                          >
-                            <span>All mentors</span>
-                          </button>
-                          {agents
-                            .filter((ag) => {
-                              const rq = referrerQuery.trim().toLowerCase();
-                              if (!rq) return true;
-                              return (
-                                ag.name.toLowerCase().includes(rq) ||
-                                ag.id.toLowerCase().includes(rq) ||
-                                (ag.area || '').toLowerCase().includes(rq)
-                              );
-                            })
-                            .map((ag) => {
-                              const cnt = getAgentReferredStudents(ag).length;
-                              return (
-                                <button
-                                  key={ag.id}
-                                  type="button"
-                                  onMouseDown={(e) => e.preventDefault()}
-                                  onClick={() => {
-                                    setSelectedReferrerId(ag.id);
-                                    setReferrerQuery('');
-                                    setReferrerDropdownOpen(false);
-                                  }}
-                                  className={`mt-0.5 flex w-full items-center justify-between rounded-xl px-3 py-1.5 text-left text-xs transition cursor-pointer ${selectedReferrerId === ag.id
-                                    ? 'bg-brand-900 text-white'
-                                    : 'text-slate-800 hover:bg-brand-50'
-                                    }`}
-                                >
-                                  <span className="truncate font-semibold">
-                                    {ag.name}{' '}
-                                    <span className="font-mono text-[11px] opacity-75">
-                                      ({ag.id})
-                                    </span>
-                                  </span>
-                                  <span
-                                    className={`ml-2 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${selectedReferrerId === ag.id
-                                      ? 'bg-white/20 text-white'
-                                      : 'bg-brand-50 text-brand-800'
-                                      }`}
-                                  >
-                                    {cnt}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                        </div>
-                      )}
-                    </div>
-                    {[
-                      { id: 'All', label: 'All referrals' },
-                      { id: 'With referrals', label: 'Has referred students' },
-                      { id: 'No referrals', label: 'No referrals yet' },
-                    ].map((rf) => (
-                      <button
-                        key={rf.id}
-                        type="button"
-                        onClick={() => setReferralFilter(rf.id)}
-                        className={`rounded-full px-3 py-1 text-xs font-bold transition cursor-pointer ${referralFilter === rf.id
-                          ? 'bg-brand-900 text-white'
-                          : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-brand-50'
-                          }`}
-                      >
-                        {rf.label}
-                      </button>
-                    ))}
-                  </div>
                 </div>
 
                 <div className="mt-4 overflow-x-auto">
@@ -2007,7 +1995,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                   onClick={() => setSelectedAgentReferrals(null)}
                 >
                   <div
-                    className="relative min-h-[65vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
+                    className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
@@ -2071,7 +2059,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                   onClick={() => setAddingAgent(false)}
                 >
                   <div
-                    className="relative min-h-[70vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
+                    className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
@@ -2227,14 +2215,16 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                   <h2 className="font-display text-base font-extrabold text-brand-900">
                     Registered students ({filteredStudents.length})
                   </h2>
-                  <button
-                    type="button"
-                    onClick={() => setAddingStudent(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-accent-500 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-accent-600 cursor-pointer"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Create student</span>
-                  </button>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => setAddingStudent(true)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-accent-500 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-accent-600 cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Create student</span>
+                    </button>
+                  )}
                 </div>
 
                 {/* Compact Search + Group Dropdown + From/To Date Filters */}
@@ -2289,6 +2279,23 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     />
                   </div>
 
+                  <div className="w-full sm:w-52">
+                    <SearchableSelect
+                      compact
+                      value={referredByFilter}
+                      placeholder="All referrers"
+                      options={[
+                        { value: 'All', label: 'All referrers' },
+                        { value: 'Admin (Direct)', label: 'Admin (Direct)' },
+                        ...agents.map((ag) => ({
+                          value: `${ag.name} / ${ag.id}`,
+                          label: `${ag.name} (${ag.id})`,
+                        })),
+                      ]}
+                      onChange={(val) => setReferredByFilter(val || 'All')}
+                    />
+                  </div>
+
                   <div className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3">
                     <span className="text-[11px] font-bold text-slate-400">From</span>
                     <input
@@ -2311,13 +2318,14 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     />
                   </div>
 
-                  {(studentSearch || eduLevelFilter !== 'All' || groupFilter !== 'All' || fromDate || toDate) && (
+                  {(studentSearch || eduLevelFilter !== 'All' || groupFilter !== 'All' || referredByFilter !== 'All' || fromDate || toDate) && (
                     <button
                       type="button"
                       onClick={() => {
                         setStudentSearch('');
                         setEduLevelFilter('All');
                         setGroupFilter('All');
+                        setReferredByFilter('All');
                         setFromDate('');
                         setToDate('');
                       }}
@@ -2415,7 +2423,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                   onClick={() => setModalStudent(null)}
                 >
                   <div
-                    className="relative min-h-[65vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
+                    className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
@@ -3381,7 +3389,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setConfirmReviewAction(null)}
         >
           <div
-            className="relative min-h-[60vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
+            className="relative w-full max-w-md rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -3448,7 +3456,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setConfirmBookingAction(null)}
         >
           <div
-            className="relative min-h-[60vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
+            className="relative w-full max-w-md rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -3510,7 +3518,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setModalCourse(null)}
         >
           <div
-            className="relative min-h-[78vh] max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
+            className="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -3801,7 +3809,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setSelectedCounsellor(null)}
         >
           <div
-            className="relative min-h-[65vh] max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
+            className="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -3896,7 +3904,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setConfirmAction(null)}
         >
           <div
-            className="relative min-h-[60vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
+            className="relative w-full max-w-md rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -3962,7 +3970,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setAddingStudent(false)}
         >
           <div
-            className="relative min-h-[78vh] max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
+            className="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -4309,7 +4317,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setViewingMentor(null)}
         >
           <div
-            className="relative min-h-[60vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
+            className="relative w-full max-w-md rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -4361,7 +4369,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setEditingMentor(null)}
         >
           <div
-            className="relative min-h-[60vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
+            className="relative w-full max-w-md rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -4484,7 +4492,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           onClick={() => setDeletingMentor(null)}
         >
           <div
-            className="relative min-h-[60vh] max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-brand-100 bg-white p-7 sm:p-8 shadow-2xl"
+            className="relative w-full max-w-md rounded-3xl border border-brand-100 bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button

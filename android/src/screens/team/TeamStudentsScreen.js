@@ -1,24 +1,30 @@
 import { useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import SelectField from '../../components/SelectModal';
+import { INITIAL_MENTORS } from '../../data/mobileData';
 import { COLORS } from '../../theme/colors';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 const STAGES = ['All', '10th', '11th', '12th', 'Diploma', 'UG', 'PG'];
 
-export default function TeamStudentsScreen({ students, onOpenCreateStudent }) {
+export default function TeamStudentsScreen({ students, isAdmin = false, onOpenCreateStudent }) {
   const { t } = useLanguage();
   const [query, setQuery] = useState('');
   const [stageFilter, setStageFilter] = useState('All');
+  const [referredByFilter, setReferredByFilter] = useState('All');
 
   const filtered = students.filter((s) => {
     const matchStage = stageFilter === 'All' || s.educationLevel === stageFilter;
+    const matchRef =
+      referredByFilter === 'All' ||
+      (s.referredBy || 'Admin (Direct)') === referredByFilter;
     const matchQ =
       !query.trim() ||
       s.name.toLowerCase().includes(query.toLowerCase()) ||
       s.course.toLowerCase().includes(query.toLowerCase()) ||
       s.educationLevel.toLowerCase().includes(query.toLowerCase());
-    return matchStage && matchQ;
+    return matchStage && matchRef && matchQ;
   });
 
   return (
@@ -34,9 +40,11 @@ export default function TeamStudentsScreen({ students, onOpenCreateStudent }) {
             style={styles.searchInput}
           />
         </View>
-        <Pressable onPress={onOpenCreateStudent} style={styles.addBtn}>
-          <Text style={styles.addBtnText}>{t('addBtn')}</Text>
-        </Pressable>
+        {isAdmin ? (
+          <Pressable onPress={onOpenCreateStudent} style={styles.addBtn}>
+            <Text style={styles.addBtnText}>{t('addBtn')}</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
@@ -52,6 +60,20 @@ export default function TeamStudentsScreen({ students, onOpenCreateStudent }) {
           </Pressable>
         ))}
       </ScrollView>
+
+      <SelectField
+        value={referredByFilter}
+        placeholder="All referrers"
+        options={[
+          { value: 'All', label: 'All referrers' },
+          { value: 'Admin (Direct)', label: 'Admin (Direct)' },
+          ...INITIAL_MENTORS.map((m) => ({
+            value: `${m.name} / ${m.id}`,
+            label: `${m.name} (${m.id})`,
+          })),
+        ]}
+        onSelect={(val) => setReferredByFilter(val || 'All')}
+      />
 
       {filtered.map((s) => (
         <View key={s.email} style={styles.card}>

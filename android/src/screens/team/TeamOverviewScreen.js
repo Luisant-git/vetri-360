@@ -38,9 +38,11 @@ export default function TeamOverviewScreen({
         <Text style={styles.eyebrow}>{isAdmin ? t('adminWorkspace') : 'TEAM / COUNSELLOR'}</Text>
         <Text style={styles.heroTitle}>{t('welcomeTeam', { name: user?.name || t('teamPortal') })}</Text>
         <Text style={styles.heroSub}>{t('teamHeroSub')}</Text>
-        <Pressable onPress={onOpenCreateStudent} style={styles.heroBtn}>
-          <Text style={styles.heroBtnText}>+ {t('createStudentTitle')}</Text>
-        </Pressable>
+        {isAdmin ? (
+          <Pressable onPress={onOpenCreateStudent} style={styles.heroBtn}>
+            <Text style={styles.heroBtnText}>+ {t('createStudentTitle')}</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <View style={styles.kpiGrid}>

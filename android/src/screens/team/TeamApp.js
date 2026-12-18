@@ -162,7 +162,9 @@ export default function TeamApp({ user, onSignOut }) {
     { id: 'mockmarks', label: 'Practice mock marks', icon: 'ribbon-outline', kind: 'tab' },
     { id: 'shortlisted', label: 'Shortlisted colleges', icon: 'bookmark-outline', kind: 'tab' },
     { id: 'reviews', label: 'College reviews', icon: 'chatbox-ellipses-outline', kind: 'tab' },
-    { id: 'create-student', label: t('createStudentTitle'), icon: 'person-add-outline', kind: 'create' },
+    ...(user?.role === 'admin'
+      ? [{ id: 'create-student', label: t('createStudentTitle'), icon: 'person-add-outline', kind: 'create' }]
+      : []),
   ];
 
   const teamTabLabels = {
@@ -238,7 +240,11 @@ export default function TeamApp({ user, onSignOut }) {
             <TeamBookingsScreen bookings={bookings} onUpdateStatus={handleUpdateBookingStatus} />
           )}
           {tab === 'students' && (
-            <TeamStudentsScreen students={students} onOpenCreateStudent={() => setCreateModal(true)} />
+            <TeamStudentsScreen
+              students={students}
+              isAdmin={user?.role === 'admin'}
+              onOpenCreateStudent={() => setCreateModal(true)}
+            />
           )}
           {tab === 'mentorship' && (
             <TeamMentorshipScreen items={mentorshipRegs} onUpdateStatus={handleUpdateMentorship} />

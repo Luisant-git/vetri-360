@@ -16,6 +16,7 @@ import {
   Eye,
   FolderKanban,
   GraduationCap,
+  Landmark,
   LayoutDashboard,
   LogOut,
   MessageSquare,
@@ -54,12 +55,14 @@ import {
 } from '../../utils/studentActivityLog';
 import { loadCatalog } from '../../utils/adminCatalog';
 import AdminMasterCatalogView, { MASTER_TABS } from './AdminMasterCatalogView';
+import AdminCollegeManagementView from './colleges/AdminCollegeManagementView';
 
 const ADMIN_HUBS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'team', label: 'Counselling team', icon: UserCheck },
   { id: 'agents', label: 'Mentors', icon: Network },
   { id: 'students', label: 'Students by group', icon: Users },
+  { id: 'colleges', label: 'College management', icon: Landmark },
   { id: 'bookings', label: 'Session bookings', icon: Calendar },
   { id: 'mentorship', label: 'Mentorship batches', icon: GraduationCap },
   { id: 'procourses', label: 'Pro courses', icon: Code2 },
@@ -1183,6 +1186,9 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
             />
           )}
 
+          {/* COLLEGE MANAGEMENT & IMPORT (UI only, mock data) */}
+          {activeHub === 'colleges' && <AdminCollegeManagementView />}
+
           {/* PAGE 1: OVERVIEW */}
           {activeHub === 'overview' && (
             <>
@@ -2195,48 +2201,40 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
           {/* PAGE 3: STUDENTS BASED ON THEIR 12TH GROUP */}
           {activeHub === 'students' && (
             <div className="space-y-5">
-              <div className="rounded-2xl border border-brand-100/80 bg-white px-6 py-5">
-                <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-accent-600">
-                  <Users className="h-3.5 w-3.5" />
-                  <span>Registered Students</span>
+              {/* Clean Unboxed Header */}
+              <div className="flex flex-wrap items-end justify-between gap-4 pt-1">
+                <div>
+                  <h1 className="font-display text-2xl font-extrabold tracking-tight text-brand-900">
+                    Students by 12th group
+                  </h1>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Browse {filteredStudents.length} registered student{filteredStudents.length === 1 ? '' : 's'} grouped by education level and stream.
+                  </p>
                 </div>
-                <h1 className="mt-1 font-display text-2xl font-extrabold text-brand-900">
-                  Students by 12th group
-                </h1>
-                <p className="mt-1 text-xs text-slate-600 sm:text-sm">
-                  Browse registered students grouped by their selected 12th group and
-                  inspect full registration details.
-                </p>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setAddingStudent(true)}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-accent-500 px-4 text-xs font-bold text-white shadow-xs transition hover:bg-accent-600 cursor-pointer"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>Create student</span>
+                  </button>
+                )}
               </div>
 
-              {/* Neat Students Table */}
-              <div className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-display text-base font-extrabold text-brand-900">
-                    Registered students ({filteredStudents.length})
-                  </h2>
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => setAddingStudent(true)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-accent-500 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-accent-600 cursor-pointer"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Create student</span>
-                    </button>
-                  )}
-                </div>
-
-                {/* Compact Search + Group Dropdown + From/To Date Filters */}
-                <div className="mt-4 flex flex-wrap items-center gap-2.5">
-                  <div className="relative w-full sm:w-56">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              {/* Clean Students Directory Surface */}
+              <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
+                {/* Compact Search + Filters Toolbar */}
+                <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-100 px-5 py-4">
+                  <div className="relative w-full sm:w-64">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
                       type="text"
                       value={studentSearch}
                       onChange={(e) => setStudentSearch(e.target.value)}
                       placeholder="Search name, email, course..."
-                      className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pl-8.5 pr-8 text-xs font-medium text-slate-900 outline-none transition focus:border-brand-500 focus:bg-white"
+                      className="h-9.5 w-full rounded-xl bg-slate-50 pl-9.5 pr-8 text-xs font-medium text-slate-900 ring-1 ring-slate-200/80 outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-brand-500/30"
                     />
                     {studentSearch && (
                       <button
@@ -2250,7 +2248,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     )}
                   </div>
 
-                  <div className="w-full sm:w-48">
+                  <div className="w-full sm:w-44">
                     <SearchableSelect
                       compact
                       value={eduLevelFilter}
@@ -2263,7 +2261,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     />
                   </div>
 
-                  <div className="w-full sm:w-56">
+                  <div className="w-full sm:w-52">
                     <SearchableSelect
                       compact
                       value={groupFilter}
@@ -2279,7 +2277,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     />
                   </div>
 
-                  <div className="w-full sm:w-52">
+                  <div className="w-full sm:w-48">
                     <SearchableSelect
                       compact
                       value={referredByFilter}
@@ -2296,25 +2294,25 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     />
                   </div>
 
-                  <div className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3">
+                  <div className="flex h-9 items-center gap-2 rounded-xl bg-slate-50 px-3 ring-1 ring-slate-200/80">
                     <span className="text-[11px] font-bold text-slate-400">From</span>
                     <input
                       type="date"
                       aria-label="From date"
                       value={fromDate}
                       onChange={(e) => setFromDate(e.target.value)}
-                      className="bg-transparent text-xs font-medium text-slate-800 outline-none"
+                      className="bg-transparent text-xs font-medium text-slate-700 outline-none"
                     />
                   </div>
 
-                  <div className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3">
+                  <div className="flex h-9 items-center gap-2 rounded-xl bg-slate-50 px-3 ring-1 ring-slate-200/80">
                     <span className="text-[11px] font-bold text-slate-400">To</span>
                     <input
                       type="date"
                       aria-label="To date"
                       value={toDate}
                       onChange={(e) => setToDate(e.target.value)}
-                      className="bg-transparent text-xs font-medium text-slate-800 outline-none"
+                      className="bg-transparent text-xs font-medium text-slate-700 outline-none"
                     />
                   </div>
 
@@ -2329,7 +2327,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                         setFromDate('');
                         setToDate('');
                       }}
-                      className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100 cursor-pointer"
+                      className="h-9 rounded-xl px-2.5 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
                     >
                       Reset
                     </button>
@@ -2337,70 +2335,81 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                 </div>
 
                 {filteredStudents.length === 0 ? (
-                  <p className="mt-4 text-xs text-slate-500">
-                    No registered students match your search/filter.
-                  </p>
+                  <div className="px-6 py-14 text-center">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-50 text-slate-400">
+                      <Users className="h-6 w-6" />
+                    </div>
+                    <p className="mt-3 font-display text-sm font-bold text-slate-800">
+                      No matching students
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Try adjusting your search or clearing the active filters.
+                    </p>
+                  </div>
                 ) : (
-                  <div className="mt-4 overflow-x-auto">
-                    <table className="w-full min-w-[760px] text-left text-xs">
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[780px] text-left">
                       <thead>
-                        <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
-                          <th className="py-2.5 pr-3">#</th>
-                          <th className="py-2.5 pr-3">Student Name</th>
-                          <th className="py-2.5 pr-3">Email</th>
-                          <th className="py-2.5 pr-3">Education Level</th>
-                          <th className="py-2.5 pr-3">Group / Stream</th>
-                          <th className="py-2.5 pr-3">Interested Course</th>
-                          <th className="py-2.5 pr-3">Community</th>
-                          <th className="py-2.5 pr-3">Place</th>
-                          <th className="py-2.5 pr-3">Referred By</th>
-                          <th className="py-2.5 text-right">Actions</th>
+                        <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                          <th className="py-3 pl-5 pr-3">#</th>
+                          <th className="px-3 py-3">Student</th>
+                          <th className="px-3 py-3">Level &amp; Group</th>
+                          <th className="px-3 py-3">Interested Course</th>
+                          <th className="px-3 py-3">Community &amp; Place</th>
+                          <th className="px-3 py-3">Referred By</th>
+                          <th className="py-3 pl-3 pr-5 text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 text-xs">
                         {filteredStudents.map((s, idx) => (
                           <tr
                             key={s.email || s.name}
-                            className="transition hover:bg-slate-50/80"
+                            className="group transition-colors hover:bg-slate-50/80"
                           >
-                            <td className="py-3 pr-3 font-mono text-slate-400">
+                            <td className="py-3.5 pl-5 pr-3 font-mono text-[11px] text-slate-400 whitespace-nowrap">
                               {idx + 1}
                             </td>
-                            <td className="py-3 pr-3 font-bold text-brand-900">
-                              {s.name || 'Unnamed Student'}
+                            <td className="max-w-[240px] px-3 py-3.5">
+                              <button
+                                type="button"
+                                onClick={() => setModalStudent(s)}
+                                className="block max-w-full truncate text-left text-[13px] font-bold text-slate-900 transition hover:text-brand-700 cursor-pointer"
+                              >
+                                {s.name || 'Unnamed Student'}
+                              </button>
+                              <div className="mt-0.5 truncate text-[11px] text-slate-500">
+                                {s.email || '—'}
+                              </div>
                             </td>
-                            <td className="py-3 pr-3 text-slate-600">
-                              {s.email || '—'}
-                            </td>
-                            <td className="py-3 pr-3">
-                              <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+                            <td className="max-w-[220px] px-3 py-3.5">
+                              <span className="inline-block rounded-full bg-brand-50/90 px-2.5 py-0.5 text-[11px] font-semibold text-brand-800">
                                 {getEducationLevelLabel(s.educationLevel)}
                               </span>
-                            </td>
-                            <td className="py-3 pr-3">
-                              <span className="inline-block rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold text-brand-800">
+                              <div className="mt-1 truncate text-[11px] font-medium text-slate-600">
                                 {getGroupOrBranchLabel(s.educationLevel, s.group)}
-                              </span>
+                              </div>
                             </td>
-                            <td className="py-3 pr-3 font-semibold text-accent-700">
-                              {s.course || '—'}
+                            <td className="max-w-[200px] px-3 py-3.5 font-semibold text-slate-800">
+                              <span className="line-clamp-2">{s.course || '—'}</span>
                             </td>
-                            <td className="py-3 pr-3 text-slate-700">
-                              {s.community || '—'}
+                            <td className="px-3 py-3.5">
+                              <div className="font-semibold text-slate-700">
+                                {s.community || '—'}
+                              </div>
+                              <div className="mt-0.5 text-[11px] text-slate-500">
+                                {s.birthPlace || '—'}
+                              </div>
                             </td>
-                            <td className="py-3 pr-3 text-slate-700">
-                              {s.birthPlace || '—'}
-                            </td>
-                            <td className="py-3 pr-3 text-slate-600">
+                            <td className="px-3 py-3.5 text-slate-600">
                               {s.referredBy || '—'}
                             </td>
-                            <td className="py-3 text-right">
+                            <td className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
                               <button
                                 type="button"
                                 onClick={() => setModalStudent(s)}
                                 title="View student details"
                                 aria-label={`View details for ${s.name || 'student'}`}
-                                className="rounded-lg border border-slate-200 bg-white p-1.5 text-brand-700 transition hover:bg-brand-50 cursor-pointer"
+                                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-brand-50 hover:text-brand-800 cursor-pointer"
                               >
                                 <Eye className="h-4 w-4" />
                               </button>

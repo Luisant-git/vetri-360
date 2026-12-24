@@ -1,4 +1,5 @@
 export const DUMMY_STUDENT_REGISTER = {
+  studentId: 'STU-0000',
   name: 'Kavya S',
   educationLevel: '12th',
   group: 'cs',
@@ -8,7 +9,9 @@ export const DUMMY_STUDENT_REGISTER = {
   birthPlace: 'Perambalur',
   referredBy: 'Anitha / MN-001',
   community: 'BC',
-  gender: 'Girl',
+  gender: 'Female',
+  mobileNumber: '9876543210',
+  mobileNumberType: 'STUDENT',
   email: 'kavya.student@vetri360.in',
   password: 'Vetri@123',
 };

@@ -16,6 +16,11 @@ import BreadcrumbBar from '../../components/BreadcrumbBar';
 import SidebarDrawer from '../../components/SidebarDrawer';
 import SelectField from '../../components/SelectModal';
 import FloatingAiButton from '../../components/FloatingAiButton';
+import {
+  MOBILE_NUMBER_TYPES,
+  generateUniqueStudentId,
+  validateStudentMobile,
+} from '../../utils/studentRegistration';
 import { COLORS } from '../../theme/colors';
 import {
   EDUCATION_LEVELS,
@@ -102,7 +107,10 @@ export default function TeamApp({ user, onSignOut }) {
 
   const [createModal, setCreateModal] = useState(false);
   const [name, setName] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
+  const [mobileNumberType, setMobileNumberType] = useState('STUDENT');
   const [email, setEmail] = useState('');
+  const [createError, setCreateError] = useState('');
   const [eduLevel, setEduLevel] = useState('12th');
   const [course, setCourse] = useState(STAGE_COURSES['12th'][0]);
   const [community, setCommunity] = useState('BC');
@@ -151,11 +159,24 @@ export default function TeamApp({ user, onSignOut }) {
   };
 
   const handleCreateStudent = () => {
-    if (!name.trim() || !email.trim()) return;
+    setCreateError('');
+    if (!name.trim() || !email.trim()) {
+      setCreateError('Student name and email are required.');
+      return;
+    }
+    const mobileCheck = validateStudentMobile(mobileNumber, mobileNumberType);
+    if (!mobileCheck.valid) {
+      setCreateError(mobileCheck.error);
+      return;
+    }
+    const studentId = generateUniqueStudentId(students);
     setStudents((prev) => [
       {
+        studentId,
         name: name.trim(),
         email: email.trim(),
+        mobileNumber: mobileCheck.normalized,
+        mobileNumberType,
         educationLevel: eduLevel,
         course,
         community,
@@ -164,7 +185,10 @@ export default function TeamApp({ user, onSignOut }) {
       ...prev,
     ]);
     setName('');
+    setMobileNumber('');
+    setMobileNumberType('STUDENT');
     setEmail('');
+    setCreateError('');
     setCreateModal(false);
   };
 
@@ -342,6 +366,11 @@ export default function TeamApp({ user, onSignOut }) {
           <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
             <View style={styles.modalCard}>
               <Text style={styles.modalTitle}>{t('createStudentTitle')}</Text>
+              {createError ? (
+                <Text style={{ color: COLORS.redText, fontSize: 12, fontWeight: '700', marginBottom: 8 }}>
+                  {createError}
+                </Text>
+              ) : null}
               <Text style={styles.modalLabel}>{t('fullName')}</Text>
               <TextInput
                 value={name}
@@ -349,6 +378,23 @@ export default function TeamApp({ user, onSignOut }) {
                 placeholder="Student name"
                 placeholderTextColor={COLORS.textLight}
                 style={styles.input}
+              />
+              <Text style={styles.modalLabel}>Mobile Number *</Text>
+              <TextInput
+                value={mobileNumber}
+                onChangeText={setMobileNumber}
+                placeholder="10-digit Indian mobile number"
+                placeholderTextColor={COLORS.textLight}
+                keyboardType="phone-pad"
+                maxLength={14}
+                style={styles.input}
+              />
+              <SelectField
+                label="Mobile Number Type *"
+                value={mobileNumberType}
+                options={MOBILE_NUMBER_TYPES}
+                icon="people-outline"
+                onSelect={(val) => setMobileNumberType(val || 'STUDENT')}
               />
               <Text style={styles.modalLabel}>{t('email')}</Text>
               <TextInput

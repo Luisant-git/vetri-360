@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { Ionicons } from '@expo/vector-icons';
 import SelectField from '../../components/SelectModal';
 import { INITIAL_MENTORS } from '../../data/mobileData';
+import { MOBILE_TYPE_LABELS } from '../../utils/studentRegistration';
 import { COLORS } from '../../theme/colors';
 import { useLanguage } from '../../i18n/LanguageContext';
 
@@ -134,6 +135,13 @@ export default function TeamStudentsScreen({ students, isAdmin = false, onOpenCr
 
             <View style={styles.detailList}>
               {[
+                ['Student ID', selectedStudent?.studentId],
+                [
+                  'Mobile Number',
+                  selectedStudent?.mobileNumber
+                    ? `${selectedStudent.mobileNumber} (${MOBILE_TYPE_LABELS[selectedStudent.mobileNumberType] || 'Student'})`
+                    : '—',
+                ],
                 ['Education level', selectedStudent?.educationLevel],
                 ['Interested course', selectedStudent?.course],
                 ['Community', selectedStudent?.community],

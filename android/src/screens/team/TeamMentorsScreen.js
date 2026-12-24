@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import SelectField from '../../components/SelectModal';
 import StatusBadge from '../../components/StatusBadge';
 import { INITIAL_MENTORS } from '../../data/mobileData';
+import { MOBILE_TYPE_LABELS } from '../../utils/studentRegistration';
 import { COLORS } from '../../theme/colors';
 
 const REFERRAL_FILTERS = [
@@ -169,7 +170,12 @@ export default function TeamMentorsScreen({ students = [] }) {
                       <Text style={styles.refStudentName}>{s.name}</Text>
                       <Text style={styles.stageBadge}>{s.educationLevel}</Text>
                     </View>
-                    <Text style={styles.emailText}>{s.email}</Text>
+                    <Text style={styles.emailText}>
+                      {s.email}
+                      {s.mobileNumber
+                        ? ` · ${s.mobileNumber} (${MOBILE_TYPE_LABELS[s.mobileNumberType] || 'Mobile'})`
+                        : ''}
+                    </Text>
                     <Text style={styles.refCourse}>{s.course}</Text>
                     <Text style={styles.metaText}>Community: {s.community}</Text>
                   </View>

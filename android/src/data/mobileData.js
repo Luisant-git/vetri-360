@@ -697,9 +697,9 @@ export const MENTORSHIP_PLANS = {
 };
 
 export const INITIAL_STUDENTS = [
-  { name: 'Ananya R', email: 'ananya@vetri360.in', educationLevel: '12th', course: 'B.E / B.Tech (Engineering)', community: 'BC', referredBy: 'Ramesh / MN-002' },
-  { name: 'Praveen K', email: 'praveen@vetri360.in', educationLevel: '10th', course: '11th — Bio-Maths (PCMB) School', community: 'MBC', referredBy: 'Admin (Direct)' },
-  { name: 'Divya M', email: 'divya@vetri360.in', educationLevel: 'Diploma', course: 'B.E / B.Tech (Lateral Entry — 2nd Year)', community: 'SC', referredBy: 'Anitha / MN-001' },
+  { studentId: 'STU-0001', name: 'Ananya R', email: 'ananya@vetri360.in', mobileNumber: '9842100201', mobileNumberType: 'STUDENT', educationLevel: '12th', course: 'B.E / B.Tech (Engineering)', community: 'BC', referredBy: 'Ramesh / MN-002' },
+  { studentId: 'STU-0002', name: 'Praveen K', email: 'praveen@vetri360.in', mobileNumber: '9842100202', mobileNumberType: 'PARENT', educationLevel: '10th', course: '11th — Bio-Maths (PCMB) School', community: 'MBC', referredBy: 'Admin (Direct)' },
+  { studentId: 'STU-0003', name: 'Divya M', email: 'divya@vetri360.in', mobileNumber: '9842100203', mobileNumberType: 'GUARDIAN', educationLevel: 'Diploma', course: 'B.E / B.Tech (Lateral Entry — 2nd Year)', community: 'SC', referredBy: 'Anitha / MN-001' },
 ];
 
 export const INITIAL_BOOKINGS = [

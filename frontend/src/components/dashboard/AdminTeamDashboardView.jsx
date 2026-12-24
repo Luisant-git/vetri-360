@@ -47,6 +47,12 @@ import {
   getGroupOrBranchLabel,
 } from '../../data/forYouData';
 import { EVENTS_DATA, JOBS_DATA, PRO_COURSES } from '../../data/learnJobsData';
+import {
+  MOBILE_NUMBER_TYPES,
+  MOBILE_TYPE_LABELS,
+  generateUniqueStudentId,
+  validateStudentMobile,
+} from '../../utils/studentRegistration';
 import { useLang } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
 import {
@@ -363,6 +369,8 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
   const [newStudent, setNewStudent] = useState({
     name: '',
     email: '',
+    mobileNumber: '',
+    mobileNumberType: 'STUDENT',
     password: '',
     educationLevel: '12th',
     group: '',
@@ -713,6 +721,14 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
       showToast('Please enter a valid student name and email.', 'error');
       return;
     }
+    const mobileCheck = validateStudentMobile(
+      newStudent.mobileNumber,
+      newStudent.mobileNumberType,
+    );
+    if (!mobileCheck.valid) {
+      showToast(mobileCheck.error, 'error');
+      return;
+    }
     if (!password || password.length < 6) {
       showToast('Password must be at least 6 characters.', 'error');
       return;
@@ -722,9 +738,16 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
       showToast('This email is already registered.', 'error');
       return;
     }
+    const studentId = generateUniqueStudentId([
+      ...SEED_STUDENTS,
+      ...Object.values(profiles),
+    ]);
     const profile = {
+      studentId,
       name,
       email,
+      mobileNumber: mobileCheck.normalized,
+      mobileNumberType: newStudent.mobileNumberType,
       password,
       educationLevel: newStudent.educationLevel || '12th',
       group: newStudent.group,
@@ -743,6 +766,8 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
     setNewStudent({
       name: '',
       email: '',
+      mobileNumber: '',
+      mobileNumberType: 'STUDENT',
       password: '',
       educationLevel: '12th',
       group: '',
@@ -2040,7 +2065,10 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                               </span>
                             </div>
                             <div className="mt-0.5 text-xs text-slate-600">
-                              {st.email || '—'} · {st.phone || '—'}
+                              {st.email || '—'} ·{' '}
+                              {st.mobileNumber
+                                ? `${st.mobileNumber} (${MOBILE_TYPE_LABELS[st.mobileNumberType] || 'Mobile'})`
+                                : st.phone || '—'}
                             </div>
                             <div className="mt-0.5 text-[11px] text-slate-500">
                               {getEducationLevelLabel(st.educationLevel)} ·{' '}
@@ -2458,6 +2486,13 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
 
                     <dl className="mt-5 space-y-1.5 text-sm">
                       {[
+                        ['Student ID', modalStudent.studentId || '—'],
+                        [
+                          'Mobile Number',
+                          modalStudent.mobileNumber
+                            ? `${modalStudent.mobileNumber} (${MOBILE_TYPE_LABELS[modalStudent.mobileNumberType] || 'Student'})`
+                            : '—',
+                        ],
                         [
                           'Completed education level',
                           getEducationLevelLabel(modalStudent.educationLevel),
@@ -4030,6 +4065,36 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
                   />
                 </label>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block font-semibold text-slate-700">
+                  Mobile Number *
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    required
+                    maxLength={14}
+                    value={newStudent.mobileNumber}
+                    onChange={(e) =>
+                      setNewStudent((p) => ({ ...p, mobileNumber: e.target.value }))
+                    }
+                    placeholder="10-digit Indian mobile number"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm text-slate-900 outline-none focus:border-brand-500"
+                  />
+                </label>
+
+                <SearchableSelect
+                  label="Mobile Number Type *"
+                  value={newStudent.mobileNumberType}
+                  options={MOBILE_NUMBER_TYPES}
+                  onChange={(val) =>
+                    setNewStudent((p) => ({
+                      ...p,
+                      mobileNumberType: val || 'STUDENT',
+                    }))
+                  }
+                />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">

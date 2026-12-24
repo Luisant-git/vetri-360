@@ -14,7 +14,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { COLORS } from '../../theme/colors';
-import { EDUCATION_LEVELS, INITIAL_MENTORS, STAGE_COURSES } from '../../data/mobileData';
+import { EDUCATION_LEVELS, INITIAL_MENTORS, INITIAL_STUDENTS, STAGE_COURSES } from '../../data/mobileData';
+import {
+  MOBILE_NUMBER_TYPES,
+  generateUniqueStudentId,
+  validateStudentMobile,
+} from '../../utils/studentRegistration';
 import { useLanguage } from '../../i18n/LanguageContext';
 import BrandLogo from '../../components/BrandLogo';
 import SelectField from '../../components/SelectModal';
@@ -42,6 +47,8 @@ export default function AuthScreen({ onSignIn }) {
   const [role, setRole] = useState('student');
   const [mode, setMode] = useState('login');
   const [name, setName] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
+  const [mobileNumberType, setMobileNumberType] = useState('STUDENT');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -109,6 +116,8 @@ export default function AuthScreen({ onSignIn }) {
       setPassword('vetri123');
     } else if (mode === 'register') {
       setName('Kavya S');
+      setMobileNumber('9876543210');
+      setMobileNumberType('STUDENT');
       setEmail('kavya@vetri360.in');
       setPassword('vetri123');
       setEducationLevel('10th');
@@ -127,9 +136,17 @@ export default function AuthScreen({ onSignIn }) {
   const handleSubmit = () => {
     setError('');
     const trimmedEmail = email.trim().toLowerCase();
-    if (role === 'student' && mode === 'register' && name.trim().length < 2) {
-      setError(t('errName'));
-      return;
+    let mobileResult = { valid: true, normalized: '' };
+    if (role === 'student' && mode === 'register') {
+      if (name.trim().length < 2) {
+        setError(t('errName'));
+        return;
+      }
+      mobileResult = validateStudentMobile(mobileNumber, mobileNumberType);
+      if (!mobileResult.valid) {
+        setError(mobileResult.error);
+        return;
+      }
     }
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
       setError(t('errEmail'));
@@ -145,8 +162,14 @@ export default function AuthScreen({ onSignIn }) {
         ? INITIAL_MENTORS.find((m) => m.email?.toLowerCase() === trimmedEmail)
         : null;
 
+    const studentId =
+      role === 'student' && mode === 'register'
+        ? generateUniqueStudentId(INITIAL_STUDENTS)
+        : undefined;
+
     onSignIn({
       role,
+      studentId,
       isMentor: Boolean(matchedMentor),
       mentorId: matchedMentor?.id,
       name:
@@ -156,6 +179,8 @@ export default function AuthScreen({ onSignIn }) {
             : 'Aravind S (Counsellor)'
           : name.trim() || trimmedEmail.split('@')[0],
       email: trimmedEmail,
+      mobileNumber: role === 'student' && mode === 'register' ? mobileResult.normalized : undefined,
+      mobileNumberType: role === 'student' && mode === 'register' ? mobileNumberType : undefined,
       educationLevel: role === 'student' ? educationLevel : undefined,
       course: role === 'student' ? course : undefined,
       community: role === 'student' ? community : undefined,
@@ -380,6 +405,32 @@ export default function AuthScreen({ onSignIn }) {
                   style={styles.inputField}
                 />
               </View>
+
+              <Text style={styles.fieldLabel}>Mobile Number *</Text>
+              <View style={styles.inputBox}>
+                <Ionicons name="call-outline" size={17} color={COLORS.textLight} />
+                <TextInput
+                  value={mobileNumber}
+                  onChangeText={setMobileNumber}
+                  placeholder="10-digit Indian mobile number"
+                  placeholderTextColor={COLORS.textLight}
+                  keyboardType="phone-pad"
+                  maxLength={14}
+                  style={styles.inputField}
+                />
+              </View>
+
+              <SelectField
+                label="Mobile Number Type *"
+                value={mobileNumberType}
+                options={MOBILE_NUMBER_TYPES}
+                placeholder="Select mobile owner…"
+                icon="people-outline"
+                onSelect={(val) => setMobileNumberType(val || 'STUDENT')}
+              />
+              <Text style={styles.astroSectionSub}>
+                Students without a personal phone can enter their parent&apos;s or guardian&apos;s mobile number.
+              </Text>
 
               <View style={styles.eduSection}>
                 <Text style={styles.eduSectionTitle}>{t('educationalDetails')}</Text>

@@ -10,7 +10,12 @@ import {
   DUMMY_STUDENT_REGISTER,
   MENTOR_LOGIN_ACCOUNTS,
 } from '../data/dummyStudentData';
-import { INITIAL_AGENTS } from '../data/adminData';
+import { INITIAL_AGENTS, SEED_STUDENTS } from '../data/adminData';
+import {
+  MOBILE_NUMBER_TYPES,
+  generateUniqueStudentId,
+  validateStudentMobile,
+} from '../utils/studentRegistration';
 import {
   EDUCATION_LEVELS,
   STAGE_COURSE_OPTIONS,
@@ -92,6 +97,8 @@ const INITIAL_FORM = {
   referredBy: '',
   community: '',
   gender: '',
+  mobileNumber: '',
+  mobileNumberType: 'STUDENT',
   email: '',
   password: '',
 };
@@ -192,6 +199,14 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
         failValidation('Please select your completed education level.');
         return;
       }
+      const mobileCheck = validateStudentMobile(
+        form.mobileNumber,
+        form.mobileNumberType,
+      );
+      if (!mobileCheck.valid) {
+        failValidation(mobileCheck.error);
+        return;
+      }
       if (!emailValid) {
         failValidation('Please enter a valid email address.');
         return;
@@ -212,7 +227,13 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
         const resolvedGroup =
           form.group || inferGroupFromCourse(form.educationLevel, form.course);
 
+        const studentId = generateUniqueStudentId([
+          ...SEED_STUDENTS,
+          ...Object.values(profiles),
+        ]);
+
         const profile = {
+          studentId,
           name: form.name.trim(),
           educationLevel: form.educationLevel,
           group: resolvedGroup,
@@ -223,6 +244,8 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
           referredBy: resolvedReferrer.label,
           community: form.community,
           gender: form.gender,
+          mobileNumber: mobileCheck.normalized,
+          mobileNumberType: form.mobileNumberType,
           email,
           registeredAt: new Date().toISOString().slice(0, 10),
           role: 'student',
@@ -475,6 +498,56 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
                       placeholder="Student full name"
                       className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
                     />
+                  </div>
+
+                  {/* Mobile Number & Owner Type */}
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="reg-mobile"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        Mobile Number *
+                      </label>
+                      <input
+                        id="reg-mobile"
+                        name="mobileNumber"
+                        type="tel"
+                        inputMode="numeric"
+                        required
+                        maxLength={14}
+                        value={form.mobileNumber}
+                        onChange={handleChange('mobileNumber')}
+                        placeholder="10-digit Indian mobile number"
+                        className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="reg-mobile-type"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        Mobile Number Type *
+                      </label>
+                      <select
+                        id="reg-mobile-type"
+                        name="mobileNumberType"
+                        required
+                        value={form.mobileNumberType}
+                        onChange={handleChange('mobileNumberType')}
+                        className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                      >
+                        {MOBILE_NUMBER_TYPES.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <p className="-mt-2 text-[11px] text-slate-500 sm:col-span-2">
+                      Students without a personal phone can enter their parent&apos;s or guardian&apos;s mobile number.
+                    </p>
                   </div>
 
                   {/* Educational Details */}

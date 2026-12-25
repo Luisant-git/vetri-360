@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+  MENTOR
+  COUNSELLOR
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  PENDING
+}
+
+enum MobileNumberType {
+  STUDENT
+  PARENT
+  GUARDIAN
+}
+
+enum ReferralSource {
+  DIRECT
+  MENTOR_LINK
+  ADMIN_CREATED
+  COUNSELLOR_CREATED
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  email        String?    @unique
+  passwordHash String
+  fullName     String
+  role         Role
+  status       UserStatus @default(ACTIVE)
+  isActive     Boolean    @default(true)
+  lastLoginAt  DateTime?
+  createdById  Int?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  createdBy         User?              @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers      User[]             @relation("UserCreatedBy")
+  studentProfile    StudentProfile?
+  mentorProfile     MentorProfile?
+  counsellorProfile CounsellorProfile?
+
+  @@index([role])
+  @@index([isActive])
+}
+
+model StudentProfile {
+  id                 Int              @id @default(autoincrement())
+  userId             Int              @unique
+  studentId          String           @unique
+  mobileNumber       String
+  mobileNumberType   MobileNumberType @default(STUDENT)
+  educationLevel     String?
+  groupCode          String?
+  interestedCourse   String?
+  community          String?
+  gender             String?
+  dob                String?
+  birthTime          String?
+  birthPlace         String?
+  referredByMentorId Int?
+  referralSource     ReferralSource   @default(DIRECT)
+  referredAt         DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referredByMentor MentorProfile? @relation(fields: [referredByMentorId], references: [id], onDelete: SetNull)
+
+  @@index([mobileNumber])
+  @@index([referredByMentorId])
+}
+
+model MentorProfile {
+  id              Int      @id @default(autoincrement())
+  userId          Int      @unique
+  mentorCode      String   @unique
+  referralCode    String   @unique
+  area            String
+  reportsTo       String   @default("Vetri360 Head Office")
+  commissionPct   Float    @default(6)
+  admissionsCount Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referredStudents StudentProfile[]
+}
+
+model CounsellorProfile {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @unique
+  counsellorCode String   @unique
+  designation    String   @default("Academic Counsellor")
+  area           String
+  specialisation String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MenuPermission {
+  id          Int      @id @default(autoincrement())
+  role        Role     @unique
+  permissions Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

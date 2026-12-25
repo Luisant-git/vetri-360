@@ -12,14 +12,18 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { COLORS } from '../../theme/colors';
 import { EDUCATION_LEVELS, INITIAL_MENTORS, INITIAL_STUDENTS, STAGE_COURSES } from '../../data/mobileData';
 import {
   MOBILE_NUMBER_TYPES,
-  generateUniqueStudentId,
   validateStudentMobile,
 } from '../../utils/studentRegistration';
+import {
+  loginApi,
+  mapBackendUserToMobile,
+  registerStudentApi,
+} from '../../api/authApi';
 import { useLanguage } from '../../i18n/LanguageContext';
 import BrandLogo from '../../components/BrandLogo';
 import SelectField from '../../components/SelectModal';
@@ -68,6 +72,7 @@ export default function AuthScreen({ onSignIn }) {
 
   const [birthPlace, setBirthPlace] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   // Jelly spring animation for centered Student / Team segmented pill
   const [trackWidth, setTrackWidth] = useState(0);
@@ -133,10 +138,11 @@ export default function AuthScreen({ onSignIn }) {
     }
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     setError('');
     const trimmedEmail = email.trim().toLowerCase();
     let mobileResult = { valid: true, normalized: '' };
+
     if (role === 'student' && mode === 'register') {
       if (name.trim().length < 2) {
         setError(t('errName'));
@@ -147,9 +153,42 @@ export default function AuthScreen({ onSignIn }) {
         setError(mobileResult.error);
         return;
       }
+      if (!trimmedEmail || !trimmedEmail.includes('@')) {
+        setError(t('errEmail'));
+        return;
+      }
+      if (!password || password.length < 6) {
+        setError(t('errPassword'));
+        return;
+      }
+
+      setSubmitting(true);
+      try {
+        const res = await registerStudentApi({
+          fullName: name.trim(),
+          mobileNumber: mobileResult.normalized,
+          mobileNumberType,
+          email: trimmedEmail || undefined,
+          password,
+          educationLevel,
+          interestedCourse: course || undefined,
+          community: community || undefined,
+          gender: gender || undefined,
+          dob: dob || undefined,
+          birthTime: birthTime || undefined,
+          birthPlace: birthPlace.trim() || undefined,
+        });
+        onSignIn(mapBackendUserToMobile(res.user, res.accessToken, res.permissions));
+      } catch (err) {
+        setError(err.message || 'Registration failed.');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
     }
-    if (!trimmedEmail || !trimmedEmail.includes('@')) {
-      setError(t('errEmail'));
+
+    if (!trimmedEmail) {
+      setError('Please enter your email or ID.');
       return;
     }
     if (!password || password.length < 6) {
@@ -157,39 +196,59 @@ export default function AuthScreen({ onSignIn }) {
       return;
     }
 
-    const matchedMentor =
-      role === 'team'
-        ? INITIAL_MENTORS.find((m) => m.email?.toLowerCase() === trimmedEmail)
-        : null;
+    setSubmitting(true);
+    try {
+      const res = await loginApi({ identifier: trimmedEmail, password });
+      const mapped = mapBackendUserToMobile(res.user, res.accessToken, res.permissions);
+      onSignIn(mapped);
+    } catch (err) {
+      setError(err.message || 'Invalid credentials.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-    const studentId =
-      role === 'student' && mode === 'register'
-        ? generateUniqueStudentId(INITIAL_STUDENTS)
-        : undefined;
+  const openDobPicker = () => {
+    if (Platform.OS === 'android' && DateTimePickerAndroid?.open) {
+      try {
+        DateTimePickerAndroid.open({
+          value: dobDate,
+          mode: 'date',
+          maximumDate: new Date(),
+          onChange: (event, selectedDate) => {
+            if (event.type === 'set' && selectedDate) {
+              setDobDate(selectedDate);
+              setDob(formatDate(selectedDate));
+            }
+          },
+        });
+        return;
+      } catch {
+        // fallback to declarative picker
+      }
+    }
+    setShowDobPicker(true);
+  };
 
-    onSignIn({
-      role,
-      studentId,
-      isMentor: Boolean(matchedMentor),
-      mentorId: matchedMentor?.id,
-      name:
-        role === 'team'
-          ? matchedMentor
-            ? `${matchedMentor.name} (Mentor · ${matchedMentor.id})`
-            : 'Aravind S (Counsellor)'
-          : name.trim() || trimmedEmail.split('@')[0],
-      email: trimmedEmail,
-      mobileNumber: role === 'student' && mode === 'register' ? mobileResult.normalized : undefined,
-      mobileNumberType: role === 'student' && mode === 'register' ? mobileNumberType : undefined,
-      educationLevel: role === 'student' ? educationLevel : undefined,
-      course: role === 'student' ? course : undefined,
-      community: role === 'student' ? community : undefined,
-      gender: role === 'student' ? gender : undefined,
-      dob: role === 'student' ? dob : undefined,
-      birthTime: role === 'student' ? birthTime : undefined,
-      birthPlace: role === 'student' ? birthPlace.trim() : undefined,
-      referredBy: 'Admin (Direct)',
-    });
+  const openTimePicker = () => {
+    if (Platform.OS === 'android' && DateTimePickerAndroid?.open) {
+      try {
+        DateTimePickerAndroid.open({
+          value: timeDate,
+          mode: 'time',
+          onChange: (event, selectedTime) => {
+            if (event.type === 'set' && selectedTime) {
+              setTimeDate(selectedTime);
+              setBirthTime(formatTime(selectedTime));
+            }
+          },
+        });
+        return;
+      } catch {
+        // fallback to declarative picker
+      }
+    }
+    setShowTimePicker(true);
   };
 
   const isRegister = mode === 'register';
@@ -485,22 +544,83 @@ export default function AuthScreen({ onSignIn }) {
                 <View style={styles.twoColRow}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.fieldLabel}>{t('dob')}</Text>
-                    <Pressable onPress={() => setShowDobPicker(true)} style={styles.pickerBtn}>
-                      <Ionicons name="calendar-outline" size={16} color={COLORS.textMuted} />
-                      <Text style={[styles.pickerText, !dob && styles.pickerPlaceholder]}>
-                        {dob || 'DD/MM/YYYY'}
-                      </Text>
-                    </Pressable>
+                    {Platform.OS === 'web' ? (
+                      <View style={styles.pickerBtn}>
+                        <input
+                          type="date"
+                          max={new Date().toISOString().slice(0, 10)}
+                          value={
+                            dob && dob.includes('/')
+                              ? dob.split('/').reverse().join('-')
+                              : ''
+                          }
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (!val) {
+                              setDob('');
+                              return;
+                            }
+                            const [y, m, d] = val.split('-');
+                            setDob(`${d}/${m}/${y}`);
+                            setDobDate(new Date(Number(y), Number(m) - 1, Number(d)));
+                          }}
+                          style={{
+                            flex: 1,
+                            width: '100%',
+                            border: 'none',
+                            outline: 'none',
+                            background: 'transparent',
+                            fontSize: 13,
+                            color: COLORS.text,
+                          }}
+                        />
+                      </View>
+                    ) : (
+                      <Pressable onPress={openDobPicker} style={styles.pickerBtn}>
+                        <Ionicons name="calendar-outline" size={16} color={COLORS.textMuted} />
+                        <Text style={[styles.pickerText, !dob && styles.pickerPlaceholder]}>
+                          {dob || 'DD/MM/YYYY'}
+                        </Text>
+                      </Pressable>
+                    )}
                   </View>
 
                   <View style={{ flex: 1 }}>
                     <Text style={styles.fieldLabel}>{t('birthTime')}</Text>
-                    <Pressable onPress={() => setShowTimePicker(true)} style={styles.pickerBtn}>
-                      <Ionicons name="time-outline" size={16} color={COLORS.textMuted} />
-                      <Text style={[styles.pickerText, !birthTime && styles.pickerPlaceholder]}>
-                        {birthTime || 'HH:MM AM'}
-                      </Text>
-                    </Pressable>
+                    {Platform.OS === 'web' ? (
+                      <View style={styles.pickerBtn}>
+                        <input
+                          type="time"
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (!val) {
+                              setBirthTime('');
+                              return;
+                            }
+                            const [hh, mm] = val.split(':').map(Number);
+                            const dt = new Date(2008, 4, 14, hh, mm);
+                            setTimeDate(dt);
+                            setBirthTime(formatTime(dt));
+                          }}
+                          style={{
+                            flex: 1,
+                            width: '100%',
+                            border: 'none',
+                            outline: 'none',
+                            background: 'transparent',
+                            fontSize: 13,
+                            color: COLORS.text,
+                          }}
+                        />
+                      </View>
+                    ) : (
+                      <Pressable onPress={openTimePicker} style={styles.pickerBtn}>
+                        <Ionicons name="time-outline" size={16} color={COLORS.textMuted} />
+                        <Text style={[styles.pickerText, !birthTime && styles.pickerPlaceholder]}>
+                          {birthTime || 'HH:MM AM'}
+                        </Text>
+                      </Pressable>
+                    )}
                   </View>
                 </View>
 
@@ -565,8 +685,10 @@ export default function AuthScreen({ onSignIn }) {
                 </Pressable>
               </View>
 
-              <Pressable onPress={handleSubmit} style={styles.ctaBtn}>
-                <Text style={styles.ctaBtnText}>{t('createStudentAccount')}</Text>
+              <Pressable onPress={handleSubmit} disabled={submitting} style={[styles.ctaBtn, submitting && { opacity: 0.6 }]}>
+                <Text style={styles.ctaBtnText}>
+                  {submitting ? 'Please wait...' : t('createStudentAccount')}
+                </Text>
                 <Ionicons name="arrow-forward" size={17} color={COLORS.white} />
               </Pressable>
             </ScrollView>
@@ -575,7 +697,7 @@ export default function AuthScreen({ onSignIn }) {
         </Animated.View>
       </KeyboardAvoidingView>
 
-      {showDobPicker && (
+      {Platform.OS !== 'web' && showDobPicker && (
         <DateTimePicker
           value={dobDate}
           mode="date"
@@ -591,7 +713,7 @@ export default function AuthScreen({ onSignIn }) {
         />
       )}
 
-      {showTimePicker && (
+      {Platform.OS !== 'web' && showTimePicker && (
         <DateTimePicker
           value={timeDate}
           mode="time"

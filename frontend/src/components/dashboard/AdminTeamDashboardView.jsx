@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Activity,
@@ -53,6 +53,14 @@ import {
   generateUniqueStudentId,
   validateStudentMobile,
 } from '../../utils/studentRegistration';
+import {
+  createUserApi,
+  fetchUsersApi,
+  getAuthToken,
+  mapBackendUserToFrontend,
+  updateUserApi,
+  updateUserStatusApi,
+} from '../../api/authApi';
 import { useLang } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
 import {
@@ -331,22 +339,9 @@ function saveLS(key, val) {
 
 function loadRegisteredStudents() {
   const profiles = loadLS('vetri360_profiles', {});
-  const byEmail = new Map();
-
-  // Seed sample students across 12th groups + demo student
-  const { password: _pw, ...demoStudent } = DUMMY_STUDENT_REGISTER;
-  [...SEED_STUDENTS, { ...demoStudent, role: 'student' }].forEach((s) => {
-    if (s.email) byEmail.set(s.email.toLowerCase(), s);
-  });
-
-  // Merge live registered students from localStorage (overrides seed if same email)
-  Object.values(profiles).forEach((p) => {
-    if (p && (!p.role || p.role === 'student') && p.email) {
-      byEmail.set(p.email.toLowerCase(), p);
-    }
-  });
-
-  return Array.from(byEmail.values());
+  return Object.values(profiles).filter(
+    (p) => p && (!p.role || p.role === 'student') && (p.email || p.studentId),
+  );
 }
 
 export default function AdminTeamDashboardView({ user, onSignOut }) {
@@ -363,8 +358,11 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
     navigate(nextHub === 'overview' ? '/dashboard' : `/dashboard/${nextHub}`);
   };
 
-  // Students by group state
-  const [students, setStudents] = useState(loadRegisteredStudents);
+  // Students by group state (start empty when authenticated so cached localStorage never flashes)
+  const [students, setStudents] = useState(() =>
+    getAuthToken() ? [] : loadRegisteredStudents(),
+  );
+  const [loadingUsers, setLoadingUsers] = useState(() => Boolean(getAuthToken()));
   const [addingStudent, setAddingStudent] = useState(false);
   const [newStudent, setNewStudent] = useState({
     name: '',
@@ -405,17 +403,72 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
     email: '',
     password: '',
   });
-  const [agents, setAgents] = useState(() => {
-    const stored = loadLS('vetri360_agents', INITIAL_AGENTS);
-    if (
-      Array.isArray(stored) &&
-      stored.some((a) => String(a?.id || '').startsWith('AG-') || !a?.email)
-    ) {
-      saveLS('vetri360_agents', INITIAL_AGENTS);
-      return INITIAL_AGENTS;
-    }
-    return stored;
-  });
+  const [agents, setAgents] = useState(() =>
+    getAuthToken() ? [] : loadLS('vetri360_agents', []),
+  );
+
+  useEffect(() => {
+    const token = getAuthToken();
+    if (!token) return;
+    let cancelled = false;
+    setLoadingUsers(true);
+    fetchUsersApi()
+      .then((users) => {
+        if (cancelled || !Array.isArray(users)) return;
+        const mappedStudents = [];
+        const mappedMentors = [];
+        const mappedCounsellors = [];
+
+        users.forEach((u) => {
+          if (u.role === 'STUDENT') {
+            mappedStudents.push(mapBackendUserToFrontend(u));
+          } else if (u.role === 'MENTOR' && u.mentorProfile) {
+            mappedMentors.push({
+              backendUserId: u.id,
+              id: u.mentorProfile.mentorCode,
+              referralCode: u.mentorProfile.referralCode,
+              name: u.fullName,
+              email: u.email,
+              reportsTo: u.mentorProfile.reportsTo || 'Vetri360 Head Office',
+              area: u.mentorProfile.area || '',
+              leads: 0,
+              admissions: u.mentorProfile.admissionsCount || 0,
+              commissionPct: u.mentorProfile.commissionPct ?? 6,
+              status:
+                u.status === 'ACTIVE'
+                  ? 'Active'
+                  : u.status === 'PENDING'
+                    ? 'Pending'
+                    : 'Inactive',
+            });
+          } else if (u.role === 'COUNSELLOR' && u.counsellorProfile) {
+            mappedCounsellors.push({
+              backendUserId: u.id,
+              id: u.counsellorProfile.counsellorCode,
+              name: u.fullName,
+              role: u.counsellorProfile.designation || 'Academic Counsellor',
+              specialisation: u.counsellorProfile.specialisation || '',
+              area: u.counsellorProfile.area || '',
+              email: u.email,
+              status: u.isActive ? 'Active' : 'Inactive',
+            });
+          }
+        });
+
+        setStudents(mappedStudents);
+        setAgents(mappedMentors);
+        setTeamMembers(mappedCounsellors);
+      })
+      .catch(() => {
+        // ignore if offline or unauthorized
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingUsers(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [agentSearch, setAgentSearch] = useState('');
   const [teamSearch, setTeamSearch] = useState('');
   const [teamAreaFilter, setTeamAreaFilter] = useState('All');
@@ -712,7 +765,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
     });
   }, [agents, agentSearch, referralFilter, selectedReferrerId, students]);
 
-  const handleCreateStudent = (e) => {
+  const handleCreateStudent = async (e) => {
     e.preventDefault();
     const name = newStudent.name.trim();
     const email = newStudent.email.trim().toLowerCase();
@@ -733,6 +786,54 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
       showToast('Password must be at least 6 characters.', 'error');
       return;
     }
+
+    const token = getAuthToken();
+    if (token) {
+      const refMatch = /\/\s*(MN-\d+)$/i.exec(newStudent.referredBy || '');
+      try {
+        const createdUser = await createUserApi({
+          role: 'STUDENT',
+          fullName: name,
+          email,
+          password,
+          mobileNumber: mobileCheck.normalized,
+          mobileNumberType: newStudent.mobileNumberType,
+          educationLevel: newStudent.educationLevel || '12th',
+          groupCode: newStudent.group || undefined,
+          interestedCourse: newStudent.course.trim() || undefined,
+          community: newStudent.community || undefined,
+          gender: newStudent.gender || undefined,
+          dob: newStudent.dob || undefined,
+          referralCode: refMatch ? refMatch[1] : undefined,
+        });
+        const mapped = mapBackendUserToFrontend(createdUser);
+        setStudents((prev) => [mapped, ...prev]);
+        setAddingStudent(false);
+        setNewStudent({
+          name: '',
+          email: '',
+          mobileNumber: '',
+          mobileNumberType: 'STUDENT',
+          password: '',
+          educationLevel: '12th',
+          group: '',
+          course: '',
+          community: '',
+          gender: '',
+          dob: '',
+          referredBy: isAdmin
+            ? 'Admin (Direct)'
+            : user?.name
+              ? `${user.name} (Counsellor)`
+              : 'Admin (Direct)',
+        });
+        showToast(`Created student account for ${name}`);
+      } catch (err) {
+        showToast(err.message || 'Failed to create student.', 'error');
+      }
+      return;
+    }
+
     const profiles = loadLS('vetri360_profiles', {});
     if (profiles[email]) {
       showToast('This email is already registered.', 'error');
@@ -761,7 +862,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
     };
     profiles[email] = profile;
     saveLS('vetri360_profiles', profiles);
-    setStudents(loadRegisteredStudents());
+    setStudents((prev) => [profile, ...prev]);
     setAddingStudent(false);
     setNewStudent({
       name: '',
@@ -784,7 +885,7 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
     showToast(`Created student account for ${name}`);
   };
 
-  const handleAddCounsellor = (e) => {
+  const handleAddCounsellor = async (e) => {
     e.preventDefault();
     const name = newCounsellor.name.trim();
     const email = newCounsellor.email.trim().toLowerCase();
@@ -798,6 +899,47 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
       showToast('Password must be at least 6 characters.', 'error');
       return;
     }
+
+    const token = getAuthToken();
+    if (token) {
+      try {
+        const u = await createUserApi({
+          role: 'COUNSELLOR',
+          fullName: name,
+          email,
+          password,
+          area,
+          designation: newCounsellor.role.trim() || 'Academic Counsellor',
+          specialisation:
+            newCounsellor.specialisation.trim() || 'General Counselling',
+        });
+        const created = {
+          backendUserId: u.id,
+          id: u.counsellorProfile?.counsellorCode || `TM-${u.id}`,
+          name: u.fullName,
+          role: u.counsellorProfile?.designation || 'Academic Counsellor',
+          specialisation: u.counsellorProfile?.specialisation || '',
+          area: u.counsellorProfile?.area || area,
+          email: u.email,
+          status: u.isActive ? 'Active' : 'Inactive',
+        };
+        setTeamMembers((prev) => [created, ...prev]);
+        setAddingCounsellor(false);
+        setNewCounsellor({
+          name: '',
+          role: 'Academic Counsellor',
+          specialisation: '',
+          area: '',
+          email: '',
+          password: '',
+        });
+        showToast(`Added counsellor ${name} (${created.id})`);
+      } catch (err) {
+        showToast(err.message || 'Failed to add counsellor.', 'error');
+      }
+      return;
+    }
+
     if (teamMembers.some((m) => (m.email || '').toLowerCase() === email)) {
       showToast('A counsellor with this email already exists.', 'error');
       return;
@@ -836,14 +978,26 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
     showToast(`Added counsellor ${name} (${nextId})`);
   };
 
-  const handleAgentStatus = (id, status) => {
+  const handleAgentStatus = async (id, status) => {
+    const target = agents.find((a) => a.id === id);
+    const token = getAuthToken();
+    if (token && target?.backendUserId) {
+      try {
+        await updateUserStatusApi(target.backendUserId, {
+          status: status.toUpperCase(),
+        });
+      } catch (err) {
+        showToast(err.message || 'Failed to update status.', 'error');
+        return;
+      }
+    }
     const updated = agents.map((a) => (a.id === id ? { ...a, status } : a));
     setAgents(updated);
     saveLS('vetri360_agents', updated);
     showToast(`Mentor ${id} marked ${status}`);
   };
 
-  const handleAddAgent = (e) => {
+  const handleAddAgent = async (e) => {
     e.preventDefault();
     const name = newAgent.name.trim();
     const email = newAgent.email.trim().toLowerCase();
@@ -857,6 +1011,51 @@ export default function AdminTeamDashboardView({ user, onSignOut }) {
       showToast('Password must be at least 6 characters.', 'error');
       return;
     }
+
+    const token = getAuthToken();
+    if (token) {
+      try {
+        const u = await createUserApi({
+          role: 'MENTOR',
+          fullName: name,
+          email,
+          password,
+          area,
+          reportsTo: newAgent.reportsTo.trim() || 'Vetri360 Head Office',
+          commissionPct: Number(newAgent.commissionPct || 10),
+          status: (newAgent.status || 'Active').toUpperCase(),
+        });
+        const created = {
+          backendUserId: u.id,
+          id: u.mentorProfile?.mentorCode || `MN-${u.id}`,
+          referralCode: u.mentorProfile?.referralCode,
+          name: u.fullName,
+          email: u.email,
+          reportsTo: u.mentorProfile?.reportsTo || 'Vetri360 Head Office',
+          area: u.mentorProfile?.area || area,
+          leads: 0,
+          admissions: u.mentorProfile?.admissionsCount || 0,
+          commissionPct: u.mentorProfile?.commissionPct ?? 10,
+          status: u.isActive ? 'Active' : 'Inactive',
+        };
+        setAgents((prev) => [created, ...prev]);
+        setAddingAgent(false);
+        setNewAgent({
+          name: '',
+          email: '',
+          password: '',
+          reportsTo: 'Vetri360 Head Office',
+          area: '',
+          commissionPct: '10',
+          status: 'Active',
+        });
+        showToast(`Added mentor ${name} (${created.id})`);
+      } catch (err) {
+        showToast(err.message || 'Failed to add mentor.', 'error');
+      }
+      return;
+    }
+
     const maxNum = agents.reduce((mx, a) => {
       const m = /^MN-(\d+)$/.exec(a.id || '');
       return m ? Math.max(mx, Number(m[1])) : mx;

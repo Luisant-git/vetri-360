@@ -5,17 +5,18 @@ import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import { useLang } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
-import {
-  DUMMY_LOGIN_ACCOUNTS,
-  DUMMY_STUDENT_REGISTER,
-  MENTOR_LOGIN_ACCOUNTS,
-} from '../data/dummyStudentData';
-import { INITIAL_AGENTS, SEED_STUDENTS } from '../data/adminData';
+import { INITIAL_AGENTS } from '../data/adminData';
 import {
   MOBILE_NUMBER_TYPES,
-  generateUniqueStudentId,
   validateStudentMobile,
 } from '../utils/studentRegistration';
+import {
+  loginApi,
+  mapBackendUserToFrontend,
+  registerStudentApi,
+  setAuthToken,
+  validateReferralCodeApi,
+} from '../api/authApi';
 import {
   EDUCATION_LEVELS,
   STAGE_COURSE_OPTIONS,
@@ -137,41 +138,39 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
   const [form, setForm] = useState(INITIAL_FORM);
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [createdName, setCreatedName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [verifiedReferrer, setVerifiedReferrer] = useState(null);
+
+  useEffect(() => {
+    if (!isRegister || !urlRefCode) {
+      setVerifiedReferrer(null);
+      return;
+    }
+    let cancelled = false;
+    validateReferralCodeApi(urlRefCode)
+      .then((res) => {
+        if (!cancelled && res?.mentor) {
+          setVerifiedReferrer(res.mentor);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setVerifiedReferrer(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isRegister, urlRefCode]);
 
   useEffect(() => {
     setShowPassword(false);
-    if (isRegister) {
-      setForm(INITIAL_FORM);
-    } else {
-      const demo = DUMMY_LOGIN_ACCOUNTS[role] || DUMMY_LOGIN_ACCOUNTS.student;
-      setForm({
-        ...INITIAL_FORM,
-        email: demo.email,
-        password: demo.password,
-      });
-    }
+    setForm(INITIAL_FORM);
     setError('');
     setSubmitted(false);
     setShowSuccessModal(false);
   }, [mode, isRegister, role]);
-
-  const handleFillTestData = () => {
-    setError('');
-    setSubmitted(false);
-    if (isRegister) {
-      setForm({ ...DUMMY_STUDENT_REGISTER });
-      return;
-    }
-    const demo = DUMMY_LOGIN_ACCOUNTS[role] || DUMMY_LOGIN_ACCOUNTS.student;
-    setForm((prev) => ({
-      ...prev,
-      email: demo.email,
-      password: demo.password,
-    }));
-  };
 
   const handleChange = (field) => (e) => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
@@ -185,7 +184,7 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
     showToast(msg, 'error');
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const email = form.email.trim().toLowerCase();
     const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -216,52 +215,43 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
         return;
       }
 
+      const resolvedGroup =
+        form.group || inferGroupFromCourse(form.educationLevel, form.course);
+
+      setSubmitting(true);
       try {
-        const profilesRaw = localStorage.getItem('vetri360_profiles');
-        const profiles = profilesRaw ? JSON.parse(profilesRaw) : {};
-        if (profiles[email]) {
-          failValidation('This email is already registered. Please log in.');
-          return;
-        }
-
-        const resolvedGroup =
-          form.group || inferGroupFromCourse(form.educationLevel, form.course);
-
-        const studentId = generateUniqueStudentId([
-          ...SEED_STUDENTS,
-          ...Object.values(profiles),
-        ]);
-
-        const profile = {
-          studentId,
-          name: form.name.trim(),
-          educationLevel: form.educationLevel,
-          group: resolvedGroup,
-          course: form.course,
-          dob: form.dob,
-          birthTime: form.birthTime,
-          birthPlace: form.birthPlace.trim(),
-          referredBy: resolvedReferrer.label,
-          community: form.community,
-          gender: form.gender,
+        const res = await registerStudentApi({
+          fullName: form.name.trim(),
           mobileNumber: mobileCheck.normalized,
           mobileNumberType: form.mobileNumberType,
-          email,
-          registeredAt: new Date().toISOString().slice(0, 10),
-          role: 'student',
-        };
-        localStorage.setItem('vetri360_student', JSON.stringify(profile));
-        profiles[email] = { ...profile, password: form.password };
-        localStorage.setItem('vetri360_profiles', JSON.stringify(profiles));
-      } catch {
-        // ignore storage errors
+          email: email || undefined,
+          password: form.password,
+          referralCode: urlRefCode || undefined,
+          educationLevel: form.educationLevel,
+          groupCode: resolvedGroup,
+          interestedCourse: form.course || undefined,
+          community: form.community || undefined,
+          gender: form.gender || undefined,
+          dob: form.dob || undefined,
+          birthTime: form.birthTime || undefined,
+          birthPlace: form.birthPlace.trim() || undefined,
+        });
+
+        setAuthToken(res.accessToken);
+        const mapped = mapBackendUserToFrontend(res.user, res.permissions);
+        localStorage.setItem('vetri360_student', JSON.stringify(mapped));
+
+        setError('');
+        setSubmitted(true);
+        setCreatedName(form.name.trim());
+        setForm(INITIAL_FORM);
+        setShowSuccessModal(true);
+        showToast('Student account created!');
+      } catch (err) {
+        failValidation(err.message || 'Registration failed. Please try again.');
+      } finally {
+        setSubmitting(false);
       }
-      setError('');
-      setSubmitted(true);
-      setCreatedName(form.name.trim());
-      setForm(INITIAL_FORM);
-      setShowSuccessModal(true);
-      showToast('Student account created!');
       return;
     }
 
@@ -274,102 +264,32 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
       return;
     }
 
-    const demoAccount = DUMMY_LOGIN_ACCOUNTS[role];
-
-    if (role === 'team' || role === 'admin') {
-      let matchedAccount =
-        demoAccount && email === demoAccount.email.toLowerCase()
-          ? demoAccount
-          : null;
-
-      if (!matchedAccount && role === 'team') {
-        if (MENTOR_LOGIN_ACCOUNTS[email]) {
-          matchedAccount = MENTOR_LOGIN_ACCOUNTS[email];
-        }
-      }
-
-      if (!matchedAccount && role === 'team') {
-        try {
-          const raw = localStorage.getItem('vetri360_team_accounts');
-          const customTeam = raw ? JSON.parse(raw) : {};
-          if (customTeam[email]) {
-            matchedAccount = customTeam[email];
-          }
-        } catch {
-          // ignore storage errors
-        }
-      }
-
-      if (!matchedAccount) {
-        failValidation(`No ${role} account found for this email.`);
-        return;
-      }
-      if (form.password !== matchedAccount.password) {
-        failValidation('Incorrect password. Please try again.');
-        return;
-      }
-      try {
-        const profilePayload = matchedAccount.profile || {
-          name: matchedAccount.name,
-          email: matchedAccount.email,
-          area: matchedAccount.area,
-        };
-        localStorage.setItem(
-          'vetri360_student',
-          JSON.stringify({ ...profilePayload, role }),
+    setSubmitting(true);
+    try {
+      const res = await loginApi({
+        identifier: email,
+        password: form.password,
+      });
+      const mapped = mapBackendUserToFrontend(res.user, res.permissions);
+      if (mapped.role !== role) {
+        failValidation(
+          `This account belongs to ${res.user.role}. Please switch to the matching role tab.`,
         );
-      } catch {
-        // ignore storage errors
+        setSubmitting(false);
+        return;
       }
+
+      setAuthToken(res.accessToken);
+      localStorage.setItem('vetri360_student', JSON.stringify(mapped));
       setError('');
       setSubmitted(true);
-      showToast(`Signed in as ${role}`);
+      showToast(`Signed in as ${mapped.role}`);
       navigate('/dashboard');
-      return;
+    } catch (err) {
+      failValidation(err.message || 'Invalid credentials.');
+    } finally {
+      setSubmitting(false);
     }
-
-    try {
-      const profilesRaw = localStorage.getItem('vetri360_profiles');
-      const profiles = profilesRaw ? JSON.parse(profilesRaw) : {};
-      const registeredProfile = profiles[email];
-      const isDemoStudent =
-        demoAccount && demoAccount.email.toLowerCase() === email;
-
-      if (!registeredProfile && !isDemoStudent) {
-        failValidation('Email is not registered. Please create an account first.');
-        return;
-      }
-
-      if (registeredProfile) {
-        if (
-          registeredProfile.password &&
-          form.password !== registeredProfile.password
-        ) {
-          failValidation('Incorrect password. Please try again.');
-          return;
-        }
-        const { password: _pw, ...safeProfile } = registeredProfile;
-        localStorage.setItem(
-          'vetri360_student',
-          JSON.stringify({ ...safeProfile, role: 'student' }),
-        );
-      } else if (isDemoStudent) {
-        if (form.password !== demoAccount.password) {
-          failValidation('Incorrect password. Please try again.');
-          return;
-        }
-        localStorage.setItem(
-          'vetri360_student',
-          JSON.stringify({ ...demoAccount.profile, role: 'student' }),
-        );
-      }
-    } catch {
-      // ignore storage errors
-    }
-    setError('');
-    setSubmitted(true);
-    showToast('Signed in as student');
-    navigate('/dashboard');
   };
 
   return (
@@ -423,24 +343,15 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
 
           {/* Right Form Panel */}
           <section className="p-7 sm:p-10 lg:col-span-7">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h1 className="font-display text-2xl font-extrabold text-brand-900 sm:text-3xl">
-                  {isRegister ? t('Create student account') : t('Welcome back')}
-                </h1>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                  {isRegister
-                    ? t('Register in a minute. Your 12th group helps us show the right courses.')
-                    : t('Log in to continue to your dashboard.')}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleFillTestData}
-                className="rounded-xl border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-800 transition hover:bg-brand-100 cursor-pointer"
-              >
-                {isRegister ? 'Fill Test Student' : 'Fill Test Login'}
-              </button>
+            <div>
+              <h1 className="font-display text-2xl font-extrabold text-brand-900 sm:text-3xl">
+                {isRegister ? t('Create student account') : t('Welcome back')}
+              </h1>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                {isRegister
+                  ? t('Register in a minute. Your 12th group helps us show the right courses.')
+                  : t('Log in to continue to your dashboard.')}
+              </p>
             </div>
 
             {!isRegister && (
@@ -731,7 +642,11 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
                   {resolvedReferrer.isMentorLink && (
                     <div className="rounded-xl border border-brand-200 bg-brand-50/70 px-3.5 py-2 text-xs font-semibold text-brand-900">
                       Registering under Mentor:{' '}
-                      <span className="font-extrabold">{resolvedReferrer.label}</span>
+                      <span className="font-extrabold">
+                        {verifiedReferrer
+                          ? `${verifiedReferrer.name} / ${verifiedReferrer.mentorCode}`
+                          : resolvedReferrer.label}
+                      </span>
                     </div>
                   )}
                 </>
@@ -752,7 +667,7 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
                   autoComplete="username"
                   value={form.email}
                   onChange={handleChange('email')}
-                  placeholder="student@example.com"
+                  placeholder={isRegister ? 'student@example.com' : 'you@example.com'}
                   className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
                 />
               </div>
@@ -815,23 +730,15 @@ export default function AuthPlaceholderPage({ mode = 'register' }) {
 
               <button
                 type="submit"
-                className="w-full rounded-xl bg-accent-500 px-5 py-3 text-sm font-bold text-white shadow-md shadow-accent-500/20 transition hover:bg-accent-600"
+                disabled={submitting}
+                className="w-full rounded-xl bg-accent-500 px-5 py-3 text-sm font-bold text-white shadow-md shadow-accent-500/20 transition hover:bg-accent-600 disabled:opacity-60 cursor-pointer"
               >
-                {isRegister ? t('Create account') : t('Log in')}
+                {submitting
+                  ? 'Please wait...'
+                  : isRegister
+                    ? t('Create account')
+                    : t('Log in')}
               </button>
-
-              {!isRegister && (
-                <div className="rounded-xl border border-brand-100 bg-brand-50/60 px-3.5 py-2.5 text-center text-xs text-slate-600">
-                  <span className="font-bold capitalize text-brand-900">{role} demo:</span>{' '}
-                  <span className="font-mono text-brand-800">
-                    {(DUMMY_LOGIN_ACCOUNTS[role] || DUMMY_LOGIN_ACCOUNTS.student).email}
-                  </span>{' '}
-                  ·{' '}
-                  <span className="font-mono text-brand-800">
-                    {(DUMMY_LOGIN_ACCOUNTS[role] || DUMMY_LOGIN_ACCOUNTS.student).password}
-                  </span>
-                </div>
-              )}
             </form>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-5 text-xs text-slate-600">
